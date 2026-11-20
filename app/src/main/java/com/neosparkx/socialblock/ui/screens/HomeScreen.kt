@@ -70,6 +70,8 @@ import com.neosparkx.socialblock.data.ScreenTimeTracker
 import com.neosparkx.socialblock.data.SleepPhase
 import com.neosparkx.socialblock.model.AccountMode
 import com.neosparkx.socialblock.model.Platform
+import com.neosparkx.socialblock.ui.adaptive.AdaptiveTwoPaneSection
+import com.neosparkx.socialblock.ui.adaptive.LocalAdaptiveWindowInfo
 import com.neosparkx.socialblock.ui.glass.GlassMotion
 import com.neosparkx.socialblock.ui.glass.GlassPillBadge
 import com.neosparkx.socialblock.ui.glass.LiquidButton
@@ -153,9 +155,10 @@ fun HomeScreen(
         PlayStoreUpdateChecker.checkForUpdates(context, isManual = false)
     }
 
+    val adaptive = LocalAdaptiveWindowInfo.current
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 112.dp),
+        contentPadding = adaptive.screenContentPadding,
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         // Header Row
@@ -279,294 +282,346 @@ fun HomeScreen(
             }
         }
 
-        // Daily Goal Hero Ring Card (Elevated Liquid Glass — Native + Clean WebView combined)
+        // Adaptive Primary Dashboard (2-Column on Tablets & Unfolded Foldables, Single Stack on Phones)
         item {
-            LiquidGlassCard(
-                modifier = Modifier.fillMaxWidth(),
-                cornerRadius = 28.dp,
-                elevated = true,
-                accentRim = overGoal
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(20.dp)
-                ) {
-                    Row(
+            AdaptiveTwoPaneSection(
+                leftWeight = 1.08f,
+                rightWeight = 0.92f,
+                left = {
+                    // Daily Goal Hero Ring Card (Elevated Liquid Glass — Native + Clean WebView combined)
+                    LiquidGlassCard(
                         modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        cornerRadius = 28.dp,
+                        elevated = true,
+                        accentRim = overGoal
                     ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "TODAY'S SOCIAL BUDGET",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                letterSpacing = 1.sp
-                            )
-                            Spacer(Modifier.height(6.dp))
-                            Row(verticalAlignment = Alignment.Bottom) {
-                                Text(
-                                    text = ScreenTimeTracker.formatDurationCompact(todaySec),
-                                    style = MaterialTheme.typography.headlineMedium,
-                                    fontWeight = FontWeight.Bold
-                                )
-                                Text(
-                                    text = " / ${ScreenTimeTracker.formatDurationCompact(goalSec)}",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.padding(bottom = 3.dp)
-                                )
-                            }
-                            Spacer(Modifier.height(6.dp))
-                            Text(
-                                text = if (overGoal) {
-                                    "${ScreenTimeTracker.formatDurationCompact(overSec)} over your daily goal — start Focus to reset."
-                                } else {
-                                    "${ScreenTimeTracker.formatDurationCompact(remainingSec)} remaining inside your calm daily goal."
-                                },
-                                style = MaterialTheme.typography.bodySmall,
-                                color = if (overGoal) SocialBlockColors.Accent else MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-
-                        Spacer(Modifier.width(14.dp))
-
-                        Box(
-                            modifier = Modifier.size(98.dp),
-                            contentAlignment = Alignment.Center
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(20.dp)
                         ) {
-                            val ringTrack = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
-                            Canvas(modifier = Modifier.fillMaxSize()) {
-                                val strokePx = 10.dp.toPx()
-                                val stroke = Stroke(width = strokePx, cap = StrokeCap.Round)
-                                val inset = strokePx / 2f
-                                val arcSize = androidx.compose.ui.geometry.Size(
-                                    size.width - strokePx,
-                                    size.height - strokePx
-                                )
-                                val topLeft = Offset(inset, inset)
-                                drawArc(
-                                    color = ringTrack,
-                                    startAngle = 0f,
-                                    sweepAngle = 360f,
-                                    useCenter = false,
-                                    topLeft = topLeft,
-                                    size = arcSize,
-                                    style = stroke
-                                )
-                                if (animatedProgress > 0.002f) {
-                                    val sweep = (360f * animatedProgress).coerceAtLeast(6f)
-                                    drawArc(
-                                        color = SocialBlockColors.Accent,
-                                        startAngle = -90f,
-                                        sweepAngle = sweep,
-                                        useCenter = false,
-                                        topLeft = topLeft,
-                                        size = arcSize,
-                                        style = stroke
-                                    )
-                                    // Subtle specular bead at arc tip
-                                    val rad = Math.toRadians((-90f + sweep).toDouble())
-                                    val radius = arcSize.width / 2f
-                                    val tip = Offset(
-                                        x = size.width / 2f + (radius * cos(rad)).toFloat(),
-                                        y = size.height / 2f + (radius * sin(rad)).toFloat()
-                                    )
-                                    drawCircle(
-                                        color = Color.White.copy(alpha = 0.72f),
-                                        radius = 2.2.dp.toPx(),
-                                        center = tip
-                                    )
-                                }
-                            }
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text(
-                                    text = pctLabel,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    color = if (overGoal) SocialBlockColors.Accent else MaterialTheme.colorScheme.onSurface
-                                )
-                                Text(
-                                    text = if (overGoal) "over" else "used",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-                    }
-
-                    if (!screenTime.usageAccessGranted) {
-                        Spacer(Modifier.height(14.dp))
-                        HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
-                        Spacer(Modifier.height(12.dp))
-                        GlassPillBadge(
-                            accent = true,
-                            onClick = onOpenUsageAccess
-                        ) {
-                            Text(
-                                text = "Enable Usage Access to track native apps",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = SocialBlockColors.Accent,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        }
-                    } else if (screenTime.todayByPlatform.isNotEmpty()) {
-                        Spacer(Modifier.height(14.dp))
-                        HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
-                        Spacer(Modifier.height(12.dp))
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            screenTime.todayByPlatform.take(3).forEach { entry ->
-                                GlassPillBadge {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = entry.platform.displayName.substringBefore(" "),
+                                        text = "TODAY'S SOCIAL BUDGET",
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = 1
+                                        letterSpacing = 1.sp
                                     )
+                                    Spacer(Modifier.height(6.dp))
+                                    Row(verticalAlignment = Alignment.Bottom) {
+                                        Text(
+                                            text = ScreenTimeTracker.formatDurationCompact(todaySec),
+                                            style = MaterialTheme.typography.headlineMedium,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                        Text(
+                                            text = " / ${ScreenTimeTracker.formatDurationCompact(goalSec)}",
+                                            style = MaterialTheme.typography.titleMedium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.padding(bottom = 3.dp)
+                                        )
+                                    }
+                                    Spacer(Modifier.height(6.dp))
                                     Text(
-                                        text = ScreenTimeTracker.formatDurationCompact(entry.totalSeconds),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = MaterialTheme.colorScheme.onSurface,
-                                        maxLines = 1
+                                        text = if (overGoal) {
+                                            "${ScreenTimeTracker.formatDurationCompact(overSec)} over your daily goal — start Focus to reset."
+                                        } else {
+                                            "${ScreenTimeTracker.formatDurationCompact(remainingSec)} remaining inside your calm daily goal."
+                                        },
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = if (overGoal) SocialBlockColors.Accent else MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
-                            }
-                            if (screenTime.todayByPlatform.size > 3) {
-                                GlassPillBadge {
-                                    Text(
-                                        text = "+${screenTime.todayByPlatform.size - 3} more",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
 
-        // Quick Launch Sanitized Web Apps (Liquid Glass Dock Tiles)
-        item {
-            Column {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "Clean Social Apps",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Text(
-                        text = "No Reels • No Shorts",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = SocialBlockColors.Accent,
-                        fontWeight = FontWeight.Medium
-                    )
-                }
-                Spacer(Modifier.height(10.dp))
-                LazyRow(
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    items(Platform.entries, key = { it.key }) { platform ->
-                        LiquidGlassCard(
-                            modifier = Modifier.width(106.dp),
-                            cornerRadius = 24.dp,
-                            onClick = { onOpenPlatform(platform) }
-                        ) {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(12.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally
-                            ) {
-                                Box(modifier = Modifier.fillMaxWidth()) {
-                                    Image(
-                                        painter = painterResource(
-                                            if (settings.useClassicIcons) platform.classicIconRes else platform.paintedIconRes
-                                        ),
-                                        contentDescription = platform.displayName,
-                                        modifier = Modifier
-                                            .size(52.dp)
-                                            .align(Alignment.Center)
-                                            .clip(RoundedCornerShape(14.dp))
+                                Spacer(Modifier.width(14.dp))
+
+                                Box(
+                                    modifier = Modifier.size(98.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    val ringTrack = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
+                                    Canvas(modifier = Modifier.fillMaxSize()) {
+                                        val strokePx = 10.dp.toPx()
+                                        val stroke = Stroke(width = strokePx, cap = StrokeCap.Round)
+                                        val inset = strokePx / 2f
+                                        val arcSize = androidx.compose.ui.geometry.Size(
+                                            size.width - strokePx,
+                                            size.height - strokePx
+                                        )
+                                        val topLeft = Offset(inset, inset)
+                                        drawArc(
+                                            color = ringTrack,
+                                            startAngle = 0f,
+                                            sweepAngle = 360f,
+                                            useCenter = false,
+                                            topLeft = topLeft,
+                                            size = arcSize,
+                                            style = stroke
+                                        )
+                                        if (animatedProgress > 0.002f) {
+                                            val sweep = (360f * animatedProgress).coerceAtLeast(6f)
+                                            drawArc(
+                                                color = SocialBlockColors.Accent,
+                                                startAngle = -90f,
+                                                sweepAngle = sweep,
+                                                useCenter = false,
+                                                topLeft = topLeft,
+                                                size = arcSize,
+                                                style = stroke
+                                            )
+                                            val rad = Math.toRadians((-90f + sweep).toDouble())
+                                            val radius = arcSize.width / 2f
+                                            val tip = Offset(
+                                                x = size.width / 2f + (radius * cos(rad)).toFloat(),
+                                                y = size.height / 2f + (radius * sin(rad)).toFloat()
+                                            )
+                                            drawCircle(
+                                                color = Color.White.copy(alpha = 0.72f),
+                                                radius = 2.2.dp.toPx(),
+                                                center = tip
+                                            )
+                                        }
+                                    }
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                        Text(
+                                            text = pctLabel,
+                                            style = MaterialTheme.typography.titleMedium,
+                                            fontWeight = FontWeight.Bold,
+                                            color = if (overGoal) SocialBlockColors.Accent else MaterialTheme.colorScheme.onSurface
+                                        )
+                                        Text(
+                                            text = if (overGoal) "over" else "used",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
+                            }
+
+                            if (!screenTime.usageAccessGranted) {
+                                Spacer(Modifier.height(14.dp))
+                                HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
+                                Spacer(Modifier.height(12.dp))
+                                GlassPillBadge(
+                                    accent = true,
+                                    onClick = onOpenUsageAccess
+                                ) {
+                                    Text(
+                                        text = "Enable Usage Access to track native apps",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = SocialBlockColors.Accent,
+                                        fontWeight = FontWeight.SemiBold
                                     )
-                                    if (settings.accountMode != AccountMode.KID) {
-                                        LiquidIconButton(
-                                            onClick = { onOpenPlatformRules(platform) },
-                                            size = 24.dp,
-                                            modifier = Modifier.align(Alignment.TopEnd)
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Rounded.Tune,
-                                                contentDescription = "Rules",
-                                                modifier = Modifier.size(13.dp),
-                                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                }
+                            } else if (screenTime.todayByPlatform.isNotEmpty()) {
+                                Spacer(Modifier.height(14.dp))
+                                HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
+                                Spacer(Modifier.height(12.dp))
+                                FlowRow(
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    screenTime.todayByPlatform.take(3).forEach { entry ->
+                                        GlassPillBadge {
+                                            Text(
+                                                text = entry.platform.displayName.substringBefore(" "),
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                maxLines = 1
+                                            )
+                                            Text(
+                                                text = ScreenTimeTracker.formatDurationCompact(entry.totalSeconds),
+                                                style = MaterialTheme.typography.labelSmall,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = MaterialTheme.colorScheme.onSurface,
+                                                maxLines = 1
+                                            )
+                                        }
+                                    }
+                                    if (screenTime.todayByPlatform.size > 3) {
+                                        GlassPillBadge {
+                                            Text(
+                                                text = "+${screenTime.todayByPlatform.size - 3} more",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
                                             )
                                         }
                                     }
                                 }
-                                Spacer(Modifier.height(8.dp))
-                                Text(
-                                    text = platform.displayName.substringBefore(" "),
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.Medium,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    textAlign = TextAlign.Center
-                                )
                             }
                         }
                     }
-                }
-            }
-        }
 
-        // Live Shield Status Cards (2-column Liquid Glass Tiles)
-        item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                MetricTile(
-                    modifier = Modifier.weight(1f),
-                    label = "Blocked Today",
-                    value = "$todayBlocks",
-                    accent = SocialBlockColors.Accent,
-                    subtitle = "$lifetimeBlocks lifetime"
-                )
-                MetricTile(
-                    modifier = Modifier.weight(1f),
-                    label = "Focus Logged",
-                    value = if (completedFocusMinutes >= 60) "${completedFocusMinutes / 60}h ${completedFocusMinutes % 60}m" else "${completedFocusMinutes}m",
-                    accent = MaterialTheme.colorScheme.onSurface,
-                    subtitle = "$completedSleepNights sleep nights"
-                )
-            }
-        }
-
-        // Quick Actions (hidden in Kid Mode)
-        if (settings.accountMode != AccountMode.KID) {
-            item {
-                LiquidGlassCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    cornerRadius = 26.dp,
-                    accentRim = focusActive
-                ) {
-                    Column(modifier = Modifier.padding(18.dp)) {
+                    // Quick Launch Sanitized Web Apps (4x2 Grid on Tablets/Foldables, Horizontal Dock on Phones)
+                    Column {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = "Clean Social Apps",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                text = "No Reels • No Shorts",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = SocialBlockColors.Accent,
+                                fontWeight = FontWeight.Medium
+                            )
+                        }
+                        Spacer(Modifier.height(10.dp))
+                        if (adaptive.useTwoPaneLayout) {
+                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Platform.entries.chunked(4).forEach { rowPlatforms ->
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                    ) {
+                                        rowPlatforms.forEach { platform ->
+                                            CleanAppTile(
+                                                platform = platform,
+                                                settings = settings,
+                                                onOpenPlatform = onOpenPlatform,
+                                                onOpenPlatformRules = onOpenPlatformRules,
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                        }
+                                        repeat(4 - rowPlatforms.size) { Spacer(Modifier.weight(1f)) }
+                                    }
+                                }
+                            }
+                        } else {
+                            LazyRow(
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                items(Platform.entries, key = { it.key }) { platform ->
+                                    CleanAppTile(
+                                        platform = platform,
+                                        settings = settings,
+                                        onOpenPlatform = onOpenPlatform,
+                                        onOpenPlatformRules = onOpenPlatformRules,
+                                        modifier = Modifier.width(106.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                },
+                right = {
+                    // Live Shield Status Cards (2-column Liquid Glass Tiles)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        MetricTile(
+                            modifier = Modifier.weight(1f),
+                            label = "Blocked Today",
+                            value = "$todayBlocks",
+                            accent = SocialBlockColors.Accent,
+                            subtitle = "$lifetimeBlocks lifetime"
+                        )
+                        MetricTile(
+                            modifier = Modifier.weight(1f),
+                            label = "Focus Logged",
+                            value = if (completedFocusMinutes >= 60) "${completedFocusMinutes / 60}h ${completedFocusMinutes % 60}m" else "${completedFocusMinutes}m",
+                            accent = MaterialTheme.colorScheme.onSurface,
+                            subtitle = "$completedSleepNights sleep nights"
+                        )
+                    }
+
+                    // Quick Actions (hidden in Kid Mode)
+                    if (settings.accountMode != AccountMode.KID) {
+                        LiquidGlassCard(
+                            modifier = Modifier.fillMaxWidth(),
+                            cornerRadius = 26.dp,
+                            accentRim = focusActive
+                        ) {
+                            Column(modifier = Modifier.padding(18.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(38.dp)
+                                                .clip(CircleShape)
+                                                .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Icon(
+                                                Icons.Rounded.Bolt,
+                                                contentDescription = null,
+                                                tint = if (focusActive) SocialBlockColors.Accent else MaterialTheme.colorScheme.onSurface
+                                            )
+                                        }
+                                        Spacer(Modifier.width(12.dp))
+                                        Column {
+                                            Text(
+                                                text = if (focusActive) "Focus Shield Active" else "Instant Focus Sprint",
+                                                style = MaterialTheme.typography.titleSmall,
+                                                fontWeight = FontWeight.SemiBold
+                                            )
+                                            Text(
+                                                text = if (focusActive) "${focusRemMin}m left blocking native social apps" else "Block distracting apps for 25 minutes",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                    }
+                                }
+                                Spacer(Modifier.height(14.dp))
+                                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    LiquidButton(
+                                        onClick = { if (focusActive) onNavigateToBlocking() else onQuickStartFocus(25) },
+                                        style = LiquidButtonStyle.Accent,
+                                        height = 46.dp,
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        Text(
+                                            text = if (focusActive) "Manage Session" else "Start 25m Sprint",
+                                            style = MaterialTheme.typography.labelLarge,
+                                            fontWeight = FontWeight.SemiBold
+                                        )
+                                    }
+                                    LiquidButton(
+                                        onClick = onNavigateToBlocking,
+                                        style = LiquidButtonStyle.SecondaryGlass,
+                                        height = 46.dp
+                                    ) {
+                                        Text(
+                                            text = "All Shields",
+                                            style = MaterialTheme.typography.labelLarge,
+                                            fontWeight = FontWeight.Medium
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Sleep Snapshot Card
+                    LiquidGlassCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        cornerRadius = 24.dp,
+                        onClick = onNavigateToSleep
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(18.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
                                 Box(
                                     modifier = Modifier
                                         .size(38.dp)
@@ -574,113 +629,99 @@ fun HomeScreen(
                                         .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Icon(
-                                        Icons.Rounded.Bolt,
-                                        contentDescription = null,
-                                        tint = if (focusActive) SocialBlockColors.Accent else MaterialTheme.colorScheme.onSurface
-                                    )
+                                    Icon(Icons.Rounded.DarkMode, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface)
                                 }
                                 Spacer(Modifier.width(12.dp))
                                 Column {
                                     Text(
-                                        text = if (focusActive) "Focus Shield Active" else "Instant Focus Sprint",
+                                        text = when (sleepEval.phase) {
+                                            SleepPhase.SLEEP_LOCKED -> "Sleep Lock Active"
+                                            SleepPhase.WIND_DOWN -> "Wind-Down Window"
+                                            SleepPhase.MORNING_LOCK -> "Morning Lock Active"
+                                            SleepPhase.AWAKE -> if (settings.sleepEnabled) "Sleep Schedule Armed" else "Sleep Lock Off"
+                                        },
                                         style = MaterialTheme.typography.titleSmall,
                                         fontWeight = FontWeight.SemiBold
                                     )
+                                    val win = sleepEval.activeWindow
                                     Text(
-                                        text = if (focusActive) "${focusRemMin}m left blocking native social apps" else "Block distracting apps for 25 minutes",
+                                        text = if (settings.sleepEnabled && win != null) {
+                                            "${ScheduleCalculator.formatMinutesOfDay(win.bedtimeMinutes)} → ${ScheduleCalculator.formatMinutesOfDay(win.wakeMinutes)}"
+                                        } else {
+                                            "Protect nights from late-night scrolling"
+                                        },
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
                             }
-                        }
-                        Spacer(Modifier.height(14.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            LiquidButton(
-                                onClick = { if (focusActive) onNavigateToBlocking() else onQuickStartFocus(25) },
-                                style = LiquidButtonStyle.Accent,
-                                height = 46.dp,
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Text(
-                                    text = if (focusActive) "Manage Session" else "Start 25m Sprint",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                            }
-                            LiquidButton(
-                                onClick = onNavigateToBlocking,
-                                style = LiquidButtonStyle.SecondaryGlass,
-                                height = 46.dp
-                            ) {
-                                Text(
-                                    text = "All Shields",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = FontWeight.Medium
-                                )
-                            }
+                            Icon(
+                                imageVector = Icons.Rounded.Security,
+                                contentDescription = null,
+                                tint = if (settings.sleepEnabled) SocialBlockColors.Accent else MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         }
                     }
                 }
-            }
+            )
         }
+    }
+}
 
-        // Sleep Snapshot Card
-        item {
-            LiquidGlassCard(
-                modifier = Modifier.fillMaxWidth(),
-                cornerRadius = 24.dp,
-                onClick = onNavigateToSleep
-            ) {
-                Row(
+@Composable
+private fun CleanAppTile(
+    platform: Platform,
+    settings: AppSettingsState,
+    onOpenPlatform: (Platform) -> Unit,
+    onOpenPlatformRules: (Platform) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    LiquidGlassCard(
+        modifier = modifier,
+        cornerRadius = 24.dp,
+        onClick = { onOpenPlatform(platform) }
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Box(modifier = Modifier.fillMaxWidth()) {
+                Image(
+                    painter = painterResource(
+                        if (settings.useClassicIcons) platform.classicIconRes else platform.paintedIconRes
+                    ),
+                    contentDescription = platform.displayName,
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(18.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                        Box(
-                            modifier = Modifier
-                                .size(38.dp)
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(Icons.Rounded.DarkMode, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface)
-                        }
-                        Spacer(Modifier.width(12.dp))
-                        Column {
-                            Text(
-                                text = when (sleepEval.phase) {
-                                    SleepPhase.SLEEP_LOCKED -> "Sleep Lock Active"
-                                    SleepPhase.WIND_DOWN -> "Wind-Down Window"
-                                    SleepPhase.MORNING_LOCK -> "Morning Lock Active"
-                                    SleepPhase.AWAKE -> if (settings.sleepEnabled) "Sleep Schedule Armed" else "Sleep Lock Off"
-                                },
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                            val win = sleepEval.activeWindow
-                            Text(
-                                text = if (settings.sleepEnabled && win != null) {
-                                    "${ScheduleCalculator.formatMinutesOfDay(win.bedtimeMinutes)} → ${ScheduleCalculator.formatMinutesOfDay(win.wakeMinutes)}"
-                                } else {
-                                    "Protect nights from late-night scrolling"
-                                },
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
+                        .size(52.dp)
+                        .align(Alignment.Center)
+                        .clip(RoundedCornerShape(14.dp))
+                )
+                if (settings.accountMode != AccountMode.KID) {
+                    LiquidIconButton(
+                        onClick = { onOpenPlatformRules(platform) },
+                        size = 24.dp,
+                        modifier = Modifier.align(Alignment.TopEnd)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Tune,
+                            contentDescription = "Rules",
+                            modifier = Modifier.size(13.dp),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
-                    Icon(
-                        imageVector = Icons.Rounded.Security,
-                        contentDescription = null,
-                        tint = if (settings.sleepEnabled) SocialBlockColors.Accent else MaterialTheme.colorScheme.onSurfaceVariant
-                    )
                 }
             }
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = platform.displayName.substringBefore(" "),
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center
+            )
         }
     }
 }

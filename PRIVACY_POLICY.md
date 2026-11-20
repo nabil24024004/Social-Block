@@ -1,7 +1,7 @@
 # Privacy Policy — SocialBlock
 
 **Effective Date:** November 20, 2026  
-**Developer:** NeosparkX (Sheikh Azwad Abrar Nabil)  
+**Developer:** NeosparkX (Abrar Nabil)  
 **Application ID:** `com.neosparkx.socialblock`  
 **Website:** https://neosparkx.com  
 **Contact Email:** abrar@neosparkx.com  
@@ -99,7 +99,7 @@ If we update this Privacy Policy, we will post the revised version at this URL a
 
 If you have any questions about this Privacy Policy or SocialBlock's permissions, contact:
 
-- **Developer:** Sheikh Azwad Abrar Nabil — NeosparkX  
+- **Developer:** Abrar Nabil - NeosparkX  
 - **Email:** abrar@neosparkx.com  
 - **Website:** https://neosparkx.com  
 - **GitHub:** https://github.com/nabil24024004/Social-Block

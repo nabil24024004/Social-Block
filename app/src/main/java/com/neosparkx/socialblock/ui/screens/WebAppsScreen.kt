@@ -30,6 +30,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.neosparkx.socialblock.data.AppSettingsState
 import com.neosparkx.socialblock.model.Platform
+import com.neosparkx.socialblock.ui.adaptive.LocalAdaptiveWindowInfo
 import com.neosparkx.socialblock.ui.glass.GlassPillBadge
 import com.neosparkx.socialblock.ui.glass.LiquidGlassCard
 import com.neosparkx.socialblock.ui.glass.LiquidIconButton
@@ -46,9 +47,10 @@ fun WebAppsScreen(
     onToggleClassicIcons: (Boolean) -> Unit,
     onUpdateShortFormAllowance: (Int) -> Unit
 ) {
+    val adaptive = LocalAdaptiveWindowInfo.current
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 112.dp),
+        contentPadding = adaptive.screenContentPadding,
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
@@ -67,84 +69,36 @@ fun WebAppsScreen(
             }
         }
 
-        items(Platform.entries, key = { it.key }) { platform ->
-            val summary = buildActiveRulesSummary(platform, settings)
-            val nativeBlocked = platform.nativePackages.any { it in settings.blockedNativePackages }
-            LiquidGlassCard(
-                modifier = Modifier.fillMaxWidth(),
-                cornerRadius = 24.dp,
-                onClick = { onOpenPlatform(platform) }
-            ) {
+        if (adaptive.useTwoPaneLayout) {
+            val rows = Platform.entries.chunked(2)
+            items(rows, key = { pair -> pair.joinToString("_") { it.key } }) { pair ->
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(14.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    Image(
-                        painter = painterResource(
-                            if (settings.useClassicIcons) platform.classicIconRes else platform.paintedIconRes
-                        ),
-                        contentDescription = platform.displayName,
-                        modifier = Modifier
-                            .size(54.dp)
-                            .clip(RoundedCornerShape(14.dp))
-                    )
-                    Spacer(Modifier.width(14.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Text(
-                                text = platform.displayName,
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                            if (nativeBlocked) {
-                                GlassPillBadge(accent = true) {
-                                    Text(
-                                        text = "Native Blocked",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = SocialBlockColors.Accent,
-                                        fontWeight = FontWeight.SemiBold,
-                                        maxLines = 1,
-                                        softWrap = false
-                                    )
-                                }
-                            }
-                        }
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            text = summary,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                    pair.forEach { platform ->
+                        WebAppPlatformCard(
+                            platform = platform,
+                            settings = settings,
+                            onOpenPlatform = onOpenPlatform,
+                            onOpenPlatformRules = onOpenPlatformRules,
+                            modifier = Modifier.weight(1f)
                         )
                     }
-                    Spacer(Modifier.width(8.dp))
-                    LiquidIconButton(
-                        onClick = { onOpenPlatformRules(platform) },
-                        size = 38.dp
-                    ) {
-                        Icon(
-                            Icons.Rounded.Tune,
-                            contentDescription = "Configure ${platform.displayName}",
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                    Spacer(Modifier.width(8.dp))
-                    LiquidIconButton(
-                        onClick = { onOpenPlatform(platform) },
-                        size = 38.dp,
-                        accent = false
-                    ) {
-                        Icon(
-                            Icons.AutoMirrored.Rounded.OpenInNew,
-                            contentDescription = "Open ${platform.displayName}",
-                            modifier = Modifier.size(17.dp)
-                        )
+                    if (pair.size == 1) {
+                        Spacer(Modifier.weight(1f))
                     }
                 }
+            }
+        } else {
+            items(Platform.entries, key = { it.key }) { platform ->
+                WebAppPlatformCard(
+                    platform = platform,
+                    settings = settings,
+                    onOpenPlatform = onOpenPlatform,
+                    onOpenPlatformRules = onOpenPlatformRules,
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
         }
 
@@ -209,6 +163,95 @@ fun WebAppsScreen(
                         stepSize = 5f
                     )
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun WebAppPlatformCard(
+    platform: Platform,
+    settings: AppSettingsState,
+    onOpenPlatform: (Platform) -> Unit,
+    onOpenPlatformRules: (Platform) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val summary = buildActiveRulesSummary(platform, settings)
+    val nativeBlocked = platform.nativePackages.any { it in settings.blockedNativePackages }
+    LiquidGlassCard(
+        modifier = modifier,
+        cornerRadius = 24.dp,
+        onClick = { onOpenPlatform(platform) }
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Image(
+                painter = painterResource(
+                    if (settings.useClassicIcons) platform.classicIconRes else platform.paintedIconRes
+                ),
+                contentDescription = platform.displayName,
+                modifier = Modifier
+                    .size(54.dp)
+                    .clip(RoundedCornerShape(14.dp))
+            )
+            Spacer(Modifier.width(14.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = platform.displayName,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1
+                    )
+                    if (nativeBlocked) {
+                        GlassPillBadge(accent = true) {
+                            Text(
+                                text = "Native Blocked",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = SocialBlockColors.Accent,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
+                    }
+                }
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = summary,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Spacer(Modifier.width(8.dp))
+            LiquidIconButton(
+                onClick = { onOpenPlatformRules(platform) },
+                size = 38.dp
+            ) {
+                Icon(
+                    Icons.Rounded.Tune,
+                    contentDescription = "Configure ${platform.displayName}",
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+            Spacer(Modifier.width(8.dp))
+            LiquidIconButton(
+                onClick = { onOpenPlatform(platform) },
+                size = 38.dp,
+                accent = false
+            ) {
+                Icon(
+                    Icons.AutoMirrored.Rounded.OpenInNew,
+                    contentDescription = "Open ${platform.displayName}",
+                    modifier = Modifier.size(17.dp)
+                )
             }
         }
     }

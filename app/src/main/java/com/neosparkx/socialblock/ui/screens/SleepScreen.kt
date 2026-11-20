@@ -36,6 +36,8 @@ import com.neosparkx.socialblock.data.ScheduleCalculator
 import com.neosparkx.socialblock.data.SleepPhase
 import com.neosparkx.socialblock.model.AccountMode
 import com.neosparkx.socialblock.model.ThemeMode
+import com.neosparkx.socialblock.ui.adaptive.AdaptiveTwoPaneSection
+import com.neosparkx.socialblock.ui.adaptive.LocalAdaptiveWindowInfo
 import com.neosparkx.socialblock.ui.components.RuleToggleRow
 import com.neosparkx.socialblock.ui.glass.LiquidChip
 import com.neosparkx.socialblock.ui.glass.LiquidGlassCard
@@ -82,9 +84,10 @@ fun SleepScreen(
     val primaryWindow = settings.sleepSchedule.firstOrNull { it.enabled } ?: settings.sleepSchedule.first()
     val readOnly = settings.accountMode == AccountMode.KID
 
+    val adaptive = LocalAdaptiveWindowInfo.current
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 112.dp),
+        contentPadding = adaptive.screenContentPadding,
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
             item {
@@ -118,218 +121,216 @@ fun SleepScreen(
                 }
             }
 
-            // Atmospheric Hero Status Card (Elevated Liquid Glass)
             item {
-                LiquidGlassCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    cornerRadius = 28.dp,
-                    elevated = true,
-                    accentRim = settings.sleepEnabled && sleepEval.phase != SleepPhase.AWAKE,
-                    contentColor = onAmbience
-                ) {
-                    Column(modifier = Modifier.padding(22.dp)) {
-                        val statusTitle = when (sleepEval.phase) {
-                            SleepPhase.SLEEP_LOCKED -> "Sleep Lock Active"
-                            SleepPhase.WIND_DOWN -> "Wind-Down Active"
-                            SleepPhase.MORNING_LOCK -> "Morning Calm Buffer"
-                            SleepPhase.AWAKE -> if (settings.sleepEnabled) "Armed for Tonight" else "Sleep Lock Paused"
-                        }
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                imageVector = Icons.Rounded.Bedtime,
-                                contentDescription = null,
-                                tint = if (settings.sleepEnabled) SocialBlockColors.Accent else onAmbience,
-                                modifier = Modifier.size(22.dp)
-                            )
-                            Spacer(Modifier.width(8.dp))
-                            Text(
-                                text = statusTitle,
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                color = onAmbience
-                            )
-                        }
-                        Spacer(Modifier.height(14.dp))
+                AdaptiveTwoPaneSection(
+                    left = {
+                        // Atmospheric Hero Status Card (Elevated Liquid Glass)
+                        LiquidGlassCard(
+                            modifier = Modifier.fillMaxWidth(),
+                            cornerRadius = 28.dp,
+                            elevated = true,
+                            accentRim = settings.sleepEnabled && sleepEval.phase != SleepPhase.AWAKE,
+                            contentColor = onAmbience
+                        ) {
+                            Column(modifier = Modifier.padding(22.dp)) {
+                                val statusTitle = when (sleepEval.phase) {
+                                    SleepPhase.SLEEP_LOCKED -> "Sleep Lock Active"
+                                    SleepPhase.WIND_DOWN -> "Wind-Down Active"
+                                    SleepPhase.MORNING_LOCK -> "Morning Calm Buffer"
+                                    SleepPhase.AWAKE -> if (settings.sleepEnabled) "Armed for Tonight" else "Sleep Lock Paused"
+                                }
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Bedtime,
+                                        contentDescription = null,
+                                        tint = if (settings.sleepEnabled) SocialBlockColors.Accent else onAmbience,
+                                        modifier = Modifier.size(22.dp)
+                                    )
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(
+                                        text = statusTitle,
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = onAmbience
+                                    )
+                                }
+                                Spacer(Modifier.height(14.dp))
 
-                        val sleepDurationMin = ScheduleCalculator.minutesUntil(
-                            primaryWindow.bedtimeMinutes,
-                            primaryWindow.wakeMinutes
-                        )
-                        val durH = sleepDurationMin / 60
-                        val durM = sleepDurationMin % 60
-                        Text(
-                            text = "${durH}h ${durM}m",
-                            style = MaterialTheme.typography.displaySmall,
-                            fontWeight = FontWeight.Bold,
-                            color = onAmbience
-                        )
-                        Text(
-                            text = "Bedtime ${ScheduleCalculator.formatMinutesOfDay(primaryWindow.bedtimeMinutes)} → Wake ${ScheduleCalculator.formatMinutesOfDay(primaryWindow.wakeMinutes)}",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = onAmbienceSub
-                        )
-                    }
-                }
-            }
-
-            // Bedtime & Wake-Up Adjusters
-            item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    TimeAdjustCard(
-                        modifier = Modifier.weight(1f),
-                        label = "Bedtime",
-                        timeText = ScheduleCalculator.formatMinutesOfDay(primaryWindow.bedtimeMinutes),
-                        icon = Icons.Rounded.Bedtime,
-                        textColor = onAmbience,
-                        enabled = !readOnly,
-                        onDelta = { delta ->
-                            onUpdateSettings { s ->
-                                s.copy(
-                                    sleepSchedule = s.sleepSchedule.map { w ->
-                                        w.copy(bedtimeMinutes = ((w.bedtimeMinutes + delta) % 1440 + 1440) % 1440)
-                                    }
+                                val sleepDurationMin = ScheduleCalculator.minutesUntil(
+                                    primaryWindow.bedtimeMinutes,
+                                    primaryWindow.wakeMinutes
+                                )
+                                val durH = sleepDurationMin / 60
+                                val durM = sleepDurationMin % 60
+                                Text(
+                                    text = "${durH}h ${durM}m",
+                                    style = MaterialTheme.typography.displaySmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = onAmbience
+                                )
+                                Text(
+                                    text = "Bedtime ${ScheduleCalculator.formatMinutesOfDay(primaryWindow.bedtimeMinutes)} → Wake ${ScheduleCalculator.formatMinutesOfDay(primaryWindow.wakeMinutes)}",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = onAmbienceSub
                                 )
                             }
-                            onScheduleChanged()
                         }
-                    )
-                    TimeAdjustCard(
-                        modifier = Modifier.weight(1f),
-                        label = "Wake Up",
-                        timeText = ScheduleCalculator.formatMinutesOfDay(primaryWindow.wakeMinutes),
-                        icon = Icons.Rounded.WbSunny,
-                        textColor = onAmbience,
-                        enabled = !readOnly,
-                        onDelta = { delta ->
-                            onUpdateSettings { s ->
-                                s.copy(
-                                    sleepSchedule = s.sleepSchedule.map { w ->
-                                        w.copy(wakeMinutes = ((w.wakeMinutes + delta) % 1440 + 1440) % 1440)
-                                    }
-                                )
-                            }
-                            onScheduleChanged()
-                        }
-                    )
-                }
-            }
 
-            // Active Days of Week Selector
-            item {
-                LiquidGlassCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    cornerRadius = 26.dp,
-                    contentColor = onAmbience
-                ) {
-                    Column(modifier = Modifier.padding(18.dp)) {
-                        Text(
-                            text = "Active Nights",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = onAmbience
-                        )
-                        Spacer(Modifier.height(12.dp))
+                        // Bedtime & Wake-Up Adjusters
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            settings.sleepSchedule.forEach { day ->
-                                LiquidIconButton(
-                                    onClick = {
-                                        if (!readOnly) {
-                                            onUpdateSettings { s ->
-                                                s.copy(
-                                                    sleepSchedule = s.sleepSchedule.map {
-                                                        if (it.dayOfWeek == day.dayOfWeek) it.copy(enabled = !it.enabled) else it
-                                                    }
-                                                )
+                            TimeAdjustCard(
+                                modifier = Modifier.weight(1f),
+                                label = "Bedtime",
+                                timeText = ScheduleCalculator.formatMinutesOfDay(primaryWindow.bedtimeMinutes),
+                                icon = Icons.Rounded.Bedtime,
+                                textColor = onAmbience,
+                                enabled = !readOnly,
+                                onDelta = { delta ->
+                                    onUpdateSettings { s ->
+                                        s.copy(
+                                            sleepSchedule = s.sleepSchedule.map { w ->
+                                                w.copy(bedtimeMinutes = ((w.bedtimeMinutes + delta) % 1440 + 1440) % 1440)
                                             }
-                                            onScheduleChanged()
-                                        }
-                                    },
-                                    size = 38.dp,
-                                    accent = day.enabled,
-                                    contentColor = if (day.enabled) Color.White else onAmbienceSub
-                                ) {
-                                    Text(
-                                        text = ScheduleCalculator.shortDayLabel(day.dayOfWeek),
-                                        style = MaterialTheme.typography.labelMedium,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            // Wind-Down & Morning Lock Controls
-            if (!readOnly) {
-                item {
-                    LiquidGlassCard(
-                        modifier = Modifier.fillMaxWidth(),
-                        cornerRadius = 26.dp,
-                        contentColor = onAmbience
-                    ) {
-                        Column(modifier = Modifier.padding(18.dp)) {
-                            Text(
-                                text = "Wind-Down Reminder",
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.SemiBold,
-                                color = onAmbience
-                            )
-                            Spacer(Modifier.height(10.dp))
-                            FlowRow(
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                listOf(0, 15, 30, 45, 60).forEach { mins ->
-                                    LiquidChip(
-                                        label = if (mins == 0) "Off" else "${mins}m",
-                                        selected = settings.sleepWindDownMinutes == mins,
-                                        onClick = {
-                                            onUpdateSettings { it.copy(sleepWindDownMinutes = mins) }
-                                            onScheduleChanged()
-                                        }
-                                    )
-                                }
-                            }
-                            Spacer(Modifier.height(14.dp))
-                            RuleToggleRow(
-                                title = "Morning Calm Lock",
-                                subtitle = "Keep distracting apps paused for ${settings.sleepMorningLockMinutes}m after wake-up",
-                                checked = settings.sleepMorningLockEnabled
-                            ) { v ->
-                                onUpdateSettings { it.copy(sleepMorningLockEnabled = v) }
-                                onScheduleChanged()
-                            }
-                            if (settings.sleepMorningLockEnabled) {
-                                Spacer(Modifier.height(8.dp))
-                                FlowRow(
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    listOf(15, 30, 45, 60).forEach { mins ->
-                                        LiquidChip(
-                                            label = "${mins}m",
-                                            selected = settings.sleepMorningLockMinutes == mins,
-                                            onClick = { onUpdateSettings { it.copy(sleepMorningLockMinutes = mins) } }
                                         )
+                                    }
+                                    onScheduleChanged()
+                                }
+                            )
+                            TimeAdjustCard(
+                                modifier = Modifier.weight(1f),
+                                label = "Wake Up",
+                                timeText = ScheduleCalculator.formatMinutesOfDay(primaryWindow.wakeMinutes),
+                                icon = Icons.Rounded.WbSunny,
+                                textColor = onAmbience,
+                                enabled = !readOnly,
+                                onDelta = { delta ->
+                                    onUpdateSettings { s ->
+                                        s.copy(
+                                            sleepSchedule = s.sleepSchedule.map { w ->
+                                                w.copy(wakeMinutes = ((w.wakeMinutes + delta) % 1440 + 1440) % 1440)
+                                            }
+                                        )
+                                    }
+                                    onScheduleChanged()
+                                }
+                            )
+                        }
+
+                        // Active Days of Week Selector
+                        LiquidGlassCard(
+                            modifier = Modifier.fillMaxWidth(),
+                            cornerRadius = 26.dp,
+                            contentColor = onAmbience
+                        ) {
+                            Column(modifier = Modifier.padding(18.dp)) {
+                                Text(
+                                    text = "Active Nights",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = onAmbience
+                                )
+                                Spacer(Modifier.height(12.dp))
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    settings.sleepSchedule.forEach { day ->
+                                        LiquidIconButton(
+                                            onClick = {
+                                                if (!readOnly) {
+                                                    onUpdateSettings { s ->
+                                                        s.copy(
+                                                            sleepSchedule = s.sleepSchedule.map {
+                                                                if (it.dayOfWeek == day.dayOfWeek) it.copy(enabled = !it.enabled) else it
+                                                            }
+                                                        )
+                                                    }
+                                                    onScheduleChanged()
+                                                }
+                                            },
+                                            size = 38.dp,
+                                            accent = day.enabled,
+                                            contentColor = if (day.enabled) Color.White else onAmbienceSub
+                                        ) {
+                                            Text(
+                                                text = ScheduleCalculator.shortDayLabel(day.dayOfWeek),
+                                                style = MaterialTheme.typography.labelMedium,
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                        }
                                     }
                                 }
                             }
-                            Spacer(Modifier.height(8.dp))
-                            RuleToggleRow(
-                                title = "Strict Sleep Lock",
-                                subtitle = "Require Hard Mode challenge to unlock any non-essential app at night",
-                                checked = settings.sleepStrictMode
-                            ) { v -> onUpdateSettings { it.copy(sleepStrictMode = v) } }
+                        }
+                    },
+                    right = {
+                        if (!readOnly) {
+                            LiquidGlassCard(
+                                modifier = Modifier.fillMaxWidth(),
+                                cornerRadius = 26.dp,
+                                contentColor = onAmbience
+                            ) {
+                                Column(modifier = Modifier.padding(18.dp)) {
+                                    Text(
+                                        text = "Wind-Down Reminder",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = onAmbience
+                                    )
+                                    Spacer(Modifier.height(10.dp))
+                                    FlowRow(
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        listOf(0, 15, 30, 45, 60).forEach { mins ->
+                                            LiquidChip(
+                                                label = if (mins == 0) "Off" else "${mins}m",
+                                                selected = settings.sleepWindDownMinutes == mins,
+                                                onClick = {
+                                                    onUpdateSettings { it.copy(sleepWindDownMinutes = mins) }
+                                                    onScheduleChanged()
+                                                }
+                                            )
+                                        }
+                                    }
+                                    Spacer(Modifier.height(14.dp))
+                                    RuleToggleRow(
+                                        title = "Morning Calm Lock",
+                                        subtitle = "Keep distracting apps paused for ${settings.sleepMorningLockMinutes}m after wake-up",
+                                        checked = settings.sleepMorningLockEnabled
+                                    ) { v ->
+                                        onUpdateSettings { it.copy(sleepMorningLockEnabled = v) }
+                                        onScheduleChanged()
+                                    }
+                                    if (settings.sleepMorningLockEnabled) {
+                                        Spacer(Modifier.height(8.dp))
+                                        FlowRow(
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                                        ) {
+                                            listOf(15, 30, 45, 60).forEach { mins ->
+                                                LiquidChip(
+                                                    label = "${mins}m",
+                                                    selected = settings.sleepMorningLockMinutes == mins,
+                                                    onClick = { onUpdateSettings { it.copy(sleepMorningLockMinutes = mins) } }
+                                                )
+                                            }
+                                        }
+                                    }
+                                    Spacer(Modifier.height(8.dp))
+                                    RuleToggleRow(
+                                        title = "Strict Sleep Lock",
+                                        subtitle = "Require Hard Mode challenge to unlock any non-essential app at night",
+                                        checked = settings.sleepStrictMode
+                                    ) { v -> onUpdateSettings { it.copy(sleepStrictMode = v) } }
+                                }
+                            }
                         }
                     }
-                }
+                )
             }
         }
 }

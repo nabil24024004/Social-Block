@@ -52,6 +52,8 @@ import com.neosparkx.socialblock.data.AppSettingsState
 import com.neosparkx.socialblock.model.FocusPreset
 import com.neosparkx.socialblock.model.HardcoreChallengeType
 import com.neosparkx.socialblock.model.WebBlockerCategory
+import com.neosparkx.socialblock.ui.adaptive.AdaptiveTwoPaneSection
+import com.neosparkx.socialblock.ui.adaptive.LocalAdaptiveWindowInfo
 import com.neosparkx.socialblock.ui.components.RuleToggleRow
 import com.neosparkx.socialblock.ui.glass.GlassPillBadge
 import com.neosparkx.socialblock.ui.glass.LiquidButton
@@ -97,9 +99,10 @@ fun BlockingScreen(
     var customHardMode by remember { mutableStateOf(settings.hardcoreMode) }
     var newDomainInput by remember { mutableStateOf("") }
 
+    val adaptive = LocalAdaptiveWindowInfo.current
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 112.dp),
+        contentPadding = adaptive.screenContentPadding,
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
@@ -211,319 +214,319 @@ fun BlockingScreen(
             }
         }
 
-        // Custom Duration Scrubber + Block Box
+        // Adaptive 2-Column Blocking Controls (Left: Timer, Block Box, Hard Mode & DNS; Right: Native Short-Form & Notification Shields)
         item {
-            LiquidGlassCard(
-                modifier = Modifier.fillMaxWidth(),
-                cornerRadius = 26.dp
-            ) {
-                Column(modifier = Modifier.padding(18.dp)) {
-                    Row(
+            AdaptiveTwoPaneSection(
+                left = {
+                    // Custom Duration Scrubber + Block Box
+                    LiquidGlassCard(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                        cornerRadius = 26.dp
                     ) {
-                        Text("Custom Focus Timer", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                        Text(
-                            text = if (customMinutes >= 60) "${customMinutes / 60}h ${customMinutes % 60}m" else "${customMinutes}m",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = SocialBlockColors.Accent,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                    Spacer(Modifier.height(6.dp))
-                    LiquidSlider(
-                        value = customMinutes.toFloat(),
-                        onValueChange = { customMinutes = (it.toInt() / 5) * 5 },
-                        valueRange = 15f..360f,
-                        stepSize = 5f
-                    )
-                    Spacer(Modifier.height(10.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Rounded.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(8.dp))
-                            Text("Hard Mode Challenge", style = MaterialTheme.typography.bodyMedium)
-                        }
-                        LiquidToggle(checked = customHardMode, onCheckedChange = { customHardMode = it })
-                    }
-                    Spacer(Modifier.height(12.dp))
-                    LiquidGlassSubCard(
-                        modifier = Modifier.fillMaxWidth(),
-                        cornerRadius = 16.dp,
-                        selected = blockBoxActive
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 12.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.Top
-                        ) {
-                            Icon(
-                                imageVector = if (blockBoxActive) Icons.Rounded.Lock else Icons.Rounded.Info,
-                                contentDescription = null,
-                                tint = if (blockBoxActive) SocialBlockColors.Accent else MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(16.dp).padding(top = 2.dp)
-                            )
-                            Spacer(Modifier.width(8.dp))
-                            Column(modifier = Modifier.weight(1f)) {
+                        Column(modifier = Modifier.padding(18.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text("Custom Focus Timer", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                                 Text(
-                                    text = if (blockBoxActive) {
-                                        if (blockBoxRemMin > 0) "Block Box Active • ${blockBoxRemMin}m remaining"
-                                        else "Block Box Active"
-                                    } else {
-                                        "What is Block Box?"
-                                    },
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = if (blockBoxActive) SocialBlockColors.Accent else MaterialTheme.colorScheme.onSurface
-                                )
-                                Spacer(Modifier.height(2.dp))
-                                Text(
-                                    text = "A strict lockbox that locks all native social apps for the timer and always enforces your Hard Mode unlock challenge if opened early.",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    text = if (customMinutes >= 60) "${customMinutes / 60}h ${customMinutes % 60}m" else "${customMinutes}m",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = SocialBlockColors.Accent,
+                                    fontWeight = FontWeight.Bold
                                 )
                             }
-                        }
-                    }
-                    Spacer(Modifier.height(14.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        LiquidButton(
-                            onClick = {
-                                if (focusActive) onStopFocus()
-                                else onStartFocus(customMinutes, "custom", customHardMode)
-                            },
-                            style = if (focusActive || blockBoxActive) LiquidButtonStyle.SecondaryGlass else LiquidButtonStyle.Accent,
-                            height = 48.dp,
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text(
-                                text = if (focusActive) "End Focus" else "Start Focus",
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.SemiBold
+                            Spacer(Modifier.height(6.dp))
+                            LiquidSlider(
+                                value = customMinutes.toFloat(),
+                                onValueChange = { customMinutes = (it.toInt() / 5) * 5 },
+                                valueRange = 15f..360f,
+                                stepSize = 5f
                             )
-                        }
-                        LiquidButton(
-                            onClick = {
-                                if (blockBoxActive) onStopBlockBox()
-                                else onStartBlockBox(customMinutes)
-                            },
-                            style = if (blockBoxActive) LiquidButtonStyle.Accent else LiquidButtonStyle.SecondaryGlass,
-                            height = 48.dp,
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Icon(
-                                imageVector = if (blockBoxActive) Icons.Rounded.LockOpen else Icons.Rounded.Lock,
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Text(
-                                text = if (blockBoxActive) "Unlock Box" else "Lock Block Box",
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = if (blockBoxActive) FontWeight.SemiBold else FontWeight.Medium,
-                                maxLines = 1
-                            )
-                        }
-                    }
-                }
-            }
-        }
-
-        // Hard Mode Challenge Style Selector
-        item {
-            LiquidGlassCard(
-                modifier = Modifier.fillMaxWidth(),
-                cornerRadius = 26.dp
-            ) {
-                Column(modifier = Modifier.padding(18.dp)) {
-                    Text("Hard Mode Unlock Friction", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                    Spacer(Modifier.height(10.dp))
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        HardcoreChallengeType.entries.forEach { type ->
-                            LiquidChip(
-                                label = type.title,
-                                selected = settings.hardcoreChallengeType == type,
-                                onClick = {
-                                    onUpdateSettings { it.copy(hardcoreChallengeType = type) }
+                            Spacer(Modifier.height(10.dp))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(Icons.Rounded.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(18.dp))
+                                    Spacer(Modifier.width(8.dp))
+                                    Text("Hard Mode Challenge", style = MaterialTheme.typography.bodyMedium)
                                 }
-                            )
-                        }
-                    }
-                }
-            }
-        }
-
-        // Native Short-Form Shield + Notification Shield
-        item {
-            LiquidGlassCard(
-                modifier = Modifier.fillMaxWidth(),
-                cornerRadius = 26.dp
-            ) {
-                Column(modifier = Modifier.padding(18.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Rounded.Shield, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface)
-                        Spacer(Modifier.width(8.dp))
-                        Text("Native App Short-Form Shield", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    }
-                    Spacer(Modifier.height(10.dp))
-                    RuleToggleRow(
-                        title = "Enable Native Short-Form Blocker",
-                        subtitle = "Auto-exit Reels, Shorts, Spotlight & FYP inside native apps",
-                        checked = settings.nativeShieldEnabled
-                    ) { v -> onUpdateSettings { it.copy(nativeShieldEnabled = v) } }
-
-                    if (settings.nativeShieldEnabled) {
-                        RuleToggleRow("Instagram Reels", "Back out of native Reels player", settings.nativeIgBlockReels) { v ->
-                            onUpdateSettings { it.copy(nativeIgBlockReels = v) }
-                        }
-                        RuleToggleRow("Instagram Explore", "Block Explore search grid", settings.nativeIgBlockExplore) { v ->
-                            onUpdateSettings { it.copy(nativeIgBlockExplore = v) }
-                        }
-                        RuleToggleRow("Instagram 'All Caught Up'", "Stop scrolling when suggested feed starts", settings.nativeIgCaughtUp) { v ->
-                            onUpdateSettings { it.copy(nativeIgCaughtUp = v) }
-                        }
-                        RuleToggleRow("YouTube Shorts", "Exit native YouTube Shorts immediately", settings.nativeYtBlockShorts) { v ->
-                            onUpdateSettings { it.copy(nativeYtBlockShorts = v) }
-                        }
-                        RuleToggleRow("TikTok For You / Live / Shop", "Block native TikTok distraction tabs", settings.nativeTtBlockFyp) { v ->
-                            onUpdateSettings { it.copy(nativeTtBlockFyp = v, nativeTtBlockLive = v, nativeTtBlockShop = v) }
-                        }
-                        RuleToggleRow("Snapchat Spotlight & Discover", "Keep native Snapchat focused on Chats", settings.nativeSnapBlockSpotlight) { v ->
-                            onUpdateSettings { it.copy(nativeSnapBlockSpotlight = v, nativeSnapBlockDiscover = v) }
-                        }
-                        RuleToggleRow("Facebook Reels", "Auto-exit native Facebook Reels tab & player", settings.nativeFbBlockReels) { v ->
-                            onUpdateSettings { it.copy(nativeFbBlockReels = v) }
-                        }
-                        RuleToggleRow("X / Twitter For You & Explore", "Block native X algorithmic tabs", settings.nativeTwBlockForYou) { v ->
-                            onUpdateSettings { it.copy(nativeTwBlockForYou = v, nativeTwBlockExplore = v) }
-                        }
-                    }
-
-                    Spacer(Modifier.height(12.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Rounded.NotificationsOff, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface)
-                        Spacer(Modifier.width(8.dp))
-                        Text("Notification Shield", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                    }
-                    Spacer(Modifier.height(6.dp))
-                    RuleToggleRow(
-                        title = "Redirect Social Notifications",
-                        subtitle = "Rewrite native social alerts to open safely inside SocialBlock",
-                        checked = settings.notificationShieldEnabled
-                    ) { v -> onUpdateSettings { it.copy(notificationShieldEnabled = v) } }
-                }
-            }
-        }
-
-        // DNS Web Blocker (Local TUN VPN)
-        item {
-            LiquidGlassCard(
-                modifier = Modifier.fillMaxWidth(),
-                cornerRadius = 26.dp,
-                accentRim = vpnActive
-            ) {
-                Column(modifier = Modifier.padding(18.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f).padding(end = 10.dp)) {
-                            Icon(Icons.Rounded.PublicOff, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface)
-                            Spacer(Modifier.width(10.dp))
-                            Column {
-                                Text("Local DNS Web Blocker", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                                Text(
-                                    text = if (vpnActive) {
-                                        "Active • ${domainFilter.getActiveDomainCount()} domains • $vpnBlockedCount blocked"
-                                    } else {
-                                        "On-device DNS filter (zero external VPN servers)"
-                                    },
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = if (vpnActive) SocialBlockColors.Accent else MaterialTheme.colorScheme.onSurfaceVariant
-                                )
+                                LiquidToggle(checked = customHardMode, onCheckedChange = { customHardMode = it })
                             }
-                        }
-                        LiquidToggle(checked = vpnActive, onCheckedChange = onToggleDnsVpn)
-                    }
-
-                    Spacer(Modifier.height(14.dp))
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        WebBlockerCategory.entries.forEach { cat ->
-                            val selected = cat in settings.webBlockerCategories
-                            LiquidChip(
-                                label = "${cat.title} (${domainFilter.getPresetCount(cat)})",
-                                selected = selected,
-                                onClick = {
-                                    onUpdateSettings { s ->
-                                        val next = if (selected) s.webBlockerCategories - cat else s.webBlockerCategories + cat
-                                        s.copy(webBlockerCategories = next)
-                                    }
-                                }
-                            )
-                        }
-                    }
-
-                    Spacer(Modifier.height(14.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        OutlinedTextField(
-                            value = newDomainInput,
-                            onValueChange = { newDomainInput = it },
-                            placeholder = { Text("Add custom domain (e.g. reddit.com)") },
-                            singleLine = true,
-                            shape = RoundedCornerShape(16.dp),
-                            modifier = Modifier.weight(1f)
-                        )
-                        LiquidIconButton(
-                            onClick = {
-                                val norm = DomainFilter.normalizeDomain(newDomainInput)
-                                if (norm != null) {
-                                    onUpdateSettings { s -> s.copy(webBlockerCustomDomains = s.webBlockerCustomDomains + norm) }
-                                    newDomainInput = ""
-                                }
-                            },
-                            size = 48.dp,
-                            accent = true
-                        ) {
-                            Icon(Icons.Rounded.Add, contentDescription = "Add domain")
-                        }
-                    }
-
-                    if (settings.webBlockerCustomDomains.isNotEmpty()) {
-                        Spacer(Modifier.height(10.dp))
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            settings.webBlockerCustomDomains.sorted().forEach { domain ->
-                                GlassPillBadge(
-                                    onClick = {
-                                        onUpdateSettings { s -> s.copy(webBlockerCustomDomains = s.webBlockerCustomDomains - domain) }
-                                    }
+                            Spacer(Modifier.height(12.dp))
+                            LiquidGlassSubCard(
+                                modifier = Modifier.fillMaxWidth(),
+                                cornerRadius = 16.dp,
+                                selected = blockBoxActive
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                                    verticalAlignment = Alignment.Top
                                 ) {
-                                    Text(domain, style = MaterialTheme.typography.labelSmall)
-                                    Icon(Icons.Rounded.Close, contentDescription = "Remove", modifier = Modifier.size(13.dp))
+                                    Icon(
+                                        imageVector = if (blockBoxActive) Icons.Rounded.Lock else Icons.Rounded.Info,
+                                        contentDescription = null,
+                                        tint = if (blockBoxActive) SocialBlockColors.Accent else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(16.dp).padding(top = 2.dp)
+                                    )
+                                    Spacer(Modifier.width(8.dp))
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = if (blockBoxActive) {
+                                                if (blockBoxRemMin > 0) "Block Box Active • ${blockBoxRemMin}m remaining"
+                                                else "Block Box Active"
+                                            } else {
+                                                "What is Block Box?"
+                                            },
+                                            style = MaterialTheme.typography.labelMedium,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = if (blockBoxActive) SocialBlockColors.Accent else MaterialTheme.colorScheme.onSurface
+                                        )
+                                        Spacer(Modifier.height(2.dp))
+                                        Text(
+                                            text = "A strict lockbox that locks all native social apps for the timer and always enforces your Hard Mode unlock challenge if opened early.",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
+                            }
+                            Spacer(Modifier.height(14.dp))
+                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                LiquidButton(
+                                    onClick = {
+                                        if (focusActive) onStopFocus()
+                                        else onStartFocus(customMinutes, "custom", customHardMode)
+                                    },
+                                    style = if (focusActive || blockBoxActive) LiquidButtonStyle.SecondaryGlass else LiquidButtonStyle.Accent,
+                                    height = 48.dp,
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Text(
+                                        text = if (focusActive) "End Focus" else "Start Focus",
+                                        style = MaterialTheme.typography.labelLarge,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                }
+                                LiquidButton(
+                                    onClick = {
+                                        if (blockBoxActive) onStopBlockBox()
+                                        else onStartBlockBox(customMinutes)
+                                    },
+                                    style = if (blockBoxActive) LiquidButtonStyle.Accent else LiquidButtonStyle.SecondaryGlass,
+                                    height = 48.dp,
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Icon(
+                                        imageVector = if (blockBoxActive) Icons.Rounded.LockOpen else Icons.Rounded.Lock,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Text(
+                                        text = if (blockBoxActive) "Unlock Box" else "Lock Block Box",
+                                        style = MaterialTheme.typography.labelLarge,
+                                        fontWeight = if (blockBoxActive) FontWeight.SemiBold else FontWeight.Medium,
+                                        maxLines = 1
+                                    )
                                 }
                             }
                         }
                     }
+
+                    // Hard Mode Challenge Style Selector
+                    LiquidGlassCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        cornerRadius = 26.dp
+                    ) {
+                        Column(modifier = Modifier.padding(18.dp)) {
+                            Text("Hard Mode Unlock Friction", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                            Spacer(Modifier.height(10.dp))
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                HardcoreChallengeType.entries.forEach { type ->
+                                    LiquidChip(
+                                        label = type.title,
+                                        selected = settings.hardcoreChallengeType == type,
+                                        onClick = {
+                                            onUpdateSettings { it.copy(hardcoreChallengeType = type) }
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    // DNS Web Blocker (Local TUN VPN)
+                    LiquidGlassCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        cornerRadius = 26.dp,
+                        accentRim = vpnActive
+                    ) {
+                        Column(modifier = Modifier.padding(18.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f).padding(end = 10.dp)) {
+                                    Icon(Icons.Rounded.PublicOff, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface)
+                                    Spacer(Modifier.width(10.dp))
+                                    Column {
+                                        Text("Local DNS Web Blocker", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                                        Text(
+                                            text = if (vpnActive) {
+                                                "Active • ${domainFilter.getActiveDomainCount()} domains • $vpnBlockedCount blocked"
+                                            } else {
+                                                "On-device DNS filter (zero external VPN servers)"
+                                            },
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = if (vpnActive) SocialBlockColors.Accent else MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
+                                LiquidToggle(checked = vpnActive, onCheckedChange = onToggleDnsVpn)
+                            }
+
+                            Spacer(Modifier.height(14.dp))
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                WebBlockerCategory.entries.forEach { cat ->
+                                    val selected = cat in settings.webBlockerCategories
+                                    LiquidChip(
+                                        label = "${cat.title} (${domainFilter.getPresetCount(cat)})",
+                                        selected = selected,
+                                        onClick = {
+                                            onUpdateSettings { s ->
+                                                val next = if (selected) s.webBlockerCategories - cat else s.webBlockerCategories + cat
+                                                s.copy(webBlockerCategories = next)
+                                            }
+                                        }
+                                    )
+                                }
+                            }
+
+                            Spacer(Modifier.height(14.dp))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                OutlinedTextField(
+                                    value = newDomainInput,
+                                    onValueChange = { newDomainInput = it },
+                                    placeholder = { Text("Add custom domain (e.g. reddit.com)") },
+                                    singleLine = true,
+                                    shape = RoundedCornerShape(16.dp),
+                                    modifier = Modifier.weight(1f)
+                                )
+                                LiquidIconButton(
+                                    onClick = {
+                                        val norm = DomainFilter.normalizeDomain(newDomainInput)
+                                        if (norm != null) {
+                                            onUpdateSettings { s -> s.copy(webBlockerCustomDomains = s.webBlockerCustomDomains + norm) }
+                                            newDomainInput = ""
+                                        }
+                                    },
+                                    size = 48.dp,
+                                    accent = true
+                                ) {
+                                    Icon(Icons.Rounded.Add, contentDescription = "Add domain")
+                                }
+                            }
+
+                            if (settings.webBlockerCustomDomains.isNotEmpty()) {
+                                Spacer(Modifier.height(10.dp))
+                                FlowRow(
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    settings.webBlockerCustomDomains.sorted().forEach { domain ->
+                                        GlassPillBadge(
+                                            onClick = {
+                                                onUpdateSettings { s -> s.copy(webBlockerCustomDomains = s.webBlockerCustomDomains - domain) }
+                                            }
+                                        ) {
+                                            Text(domain, style = MaterialTheme.typography.labelSmall)
+                                            Icon(Icons.Rounded.Close, contentDescription = "Remove", modifier = Modifier.size(13.dp))
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                right = {
+                    // Native Short-Form Shield + Notification Shield
+                    LiquidGlassCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        cornerRadius = 26.dp
+                    ) {
+                        Column(modifier = Modifier.padding(18.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Rounded.Shield, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface)
+                                Spacer(Modifier.width(8.dp))
+                                Text("Native App Short-Form Shield", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                            }
+                            Spacer(Modifier.height(10.dp))
+                            RuleToggleRow(
+                                title = "Enable Native Short-Form Blocker",
+                                subtitle = "Auto-exit Reels, Shorts, Spotlight & FYP inside native apps",
+                                checked = settings.nativeShieldEnabled
+                            ) { v -> onUpdateSettings { it.copy(nativeShieldEnabled = v) } }
+
+                            if (settings.nativeShieldEnabled) {
+                                RuleToggleRow("Instagram Reels", "Back out of native Reels player", settings.nativeIgBlockReels) { v ->
+                                    onUpdateSettings { it.copy(nativeIgBlockReels = v) }
+                                }
+                                RuleToggleRow("Instagram Explore", "Block Explore search grid", settings.nativeIgBlockExplore) { v ->
+                                    onUpdateSettings { it.copy(nativeIgBlockExplore = v) }
+                                }
+                                RuleToggleRow("Instagram 'All Caught Up'", "Stop scrolling when suggested feed starts", settings.nativeIgCaughtUp) { v ->
+                                    onUpdateSettings { it.copy(nativeIgCaughtUp = v) }
+                                }
+                                RuleToggleRow("YouTube Shorts", "Exit native YouTube Shorts immediately", settings.nativeYtBlockShorts) { v ->
+                                    onUpdateSettings { it.copy(nativeYtBlockShorts = v) }
+                                }
+                                RuleToggleRow("TikTok For You / Live / Shop", "Block native TikTok distraction tabs", settings.nativeTtBlockFyp) { v ->
+                                    onUpdateSettings { it.copy(nativeTtBlockFyp = v, nativeTtBlockLive = v, nativeTtBlockShop = v) }
+                                }
+                                RuleToggleRow("Snapchat Spotlight & Discover", "Keep native Snapchat focused on Chats", settings.nativeSnapBlockSpotlight) { v ->
+                                    onUpdateSettings { it.copy(nativeSnapBlockSpotlight = v, nativeSnapBlockDiscover = v) }
+                                }
+                                RuleToggleRow("Facebook Reels", "Auto-exit native Facebook Reels tab & player", settings.nativeFbBlockReels) { v ->
+                                    onUpdateSettings { it.copy(nativeFbBlockReels = v) }
+                                }
+                                RuleToggleRow("X / Twitter For You & Explore", "Block native X algorithmic tabs", settings.nativeTwBlockForYou) { v ->
+                                    onUpdateSettings { it.copy(nativeTwBlockForYou = v, nativeTwBlockExplore = v) }
+                                }
+                            }
+
+                            Spacer(Modifier.height(12.dp))
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Rounded.NotificationsOff, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface)
+                                Spacer(Modifier.width(8.dp))
+                                Text("Notification Shield", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                            }
+                            Spacer(Modifier.height(6.dp))
+                            RuleToggleRow(
+                                title = "Redirect Social Notifications",
+                                subtitle = "Rewrite native social alerts to open safely inside SocialBlock",
+                                checked = settings.notificationShieldEnabled
+                            ) { v -> onUpdateSettings { it.copy(notificationShieldEnabled = v) } }
+                        }
+                    }
                 }
-            }
+            )
         }
     }
 }

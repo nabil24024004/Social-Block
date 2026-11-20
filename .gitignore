@@ -10,17 +10,17 @@ captures/
 *.dex
 *.class
 
-# Local machine configuration & signing secrets
+# Local machine configuration, Play Store staging & signing secrets
 local.properties
 keystore.properties
 keystore/
+play-store-release/
 *.keystore
 *.jks
 *.p12
 *.pem
-play-store-release/keystore-info.txt
-play-store-release/mapping.txt
 google-services.json
+play-store-release/
 
 # Android Studio / IntelliJ IDE
 .idea/

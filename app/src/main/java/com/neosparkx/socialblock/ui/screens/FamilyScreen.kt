@@ -49,6 +49,7 @@ import com.neosparkx.socialblock.data.ScheduleCalculator
 import com.neosparkx.socialblock.data.db.KidProfileEntity
 import com.neosparkx.socialblock.model.HardcoreChallengeType
 import com.neosparkx.socialblock.model.Platform
+import com.neosparkx.socialblock.ui.adaptive.LocalAdaptiveWindowInfo
 import com.neosparkx.socialblock.ui.components.ParentalPinSetupDialog
 import com.neosparkx.socialblock.ui.components.ParentalPinVerifyDialog
 import com.neosparkx.socialblock.ui.components.RuleToggleRow
@@ -78,9 +79,10 @@ fun FamilyScreen(
     var showPinVerify by remember { mutableStateOf(false) }
     var showAddKidDialog by remember { mutableStateOf(false) }
 
+    val adaptive = LocalAdaptiveWindowInfo.current
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 112.dp),
+        contentPadding = adaptive.screenContentPadding,
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {

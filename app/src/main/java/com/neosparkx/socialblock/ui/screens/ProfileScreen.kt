@@ -94,6 +94,8 @@ import com.neosparkx.socialblock.data.ScreenTimeTracker
 import com.neosparkx.socialblock.model.AccountMode
 import com.neosparkx.socialblock.model.AwardProgress
 import com.neosparkx.socialblock.model.ThemeMode
+import com.neosparkx.socialblock.ui.adaptive.AdaptiveTwoPaneSection
+import com.neosparkx.socialblock.ui.adaptive.LocalAdaptiveWindowInfo
 import com.neosparkx.socialblock.ui.components.GuidedPermissionCard
 import com.neosparkx.socialblock.ui.components.PermissionGuideSheet
 import com.neosparkx.socialblock.ui.components.ShieldPermissionItem
@@ -159,9 +161,10 @@ fun ProfileScreen(
         onDispose { lifecycleOwner.lifecycle.removeObserver(obs) }
     }
 
+    val adaptive = LocalAdaptiveWindowInfo.current
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 112.dp),
+        contentPadding = adaptive.screenContentPadding,
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         // Header Profile Card
@@ -212,216 +215,231 @@ fun ProfileScreen(
             }
         }
 
-        // 14-Day Interactive Screen-Time Analytics, Platform Breakdown & 24-Hour Heatmap
+        // Adaptive 2-Column Analytics & Settings Layout on Tablets & Unfolded Foldables
         item {
-            ScreenTimeAnalyticsCard(
-                settings = settings,
-                screenTime = screenTime,
-                onOpenUsageAccess = { ServiceHealthChecker.openUsageAccessSettings(context) }
-            )
-        }
-
-        // 16 Local Awards Trophy Showcase
-        item {
-            Column {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "Local Awards ($unlockedCount/${evaluatedAwards.size})",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold
+            AdaptiveTwoPaneSection(
+                leftWeight = 1.06f,
+                rightWeight = 0.94f,
+                left = {
+                    // 14-Day Interactive Screen-Time Analytics, Platform Breakdown & 24-Hour Heatmap
+                    ScreenTimeAnalyticsCard(
+                        settings = settings,
+                        screenTime = screenTime,
+                        onOpenUsageAccess = { ServiceHealthChecker.openUsageAccessSettings(context) }
                     )
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Image(
-                            painter = painterResource(R.drawable.ic_laurel_leading),
-                            contentDescription = null,
-                            colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onSurfaceVariant),
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Text(" Offline Milestones ", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Image(
-                            painter = painterResource(R.drawable.ic_laurel_trailing),
-                            contentDescription = null,
-                            colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onSurfaceVariant),
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                }
-                Spacer(Modifier.height(10.dp))
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    items(evaluatedAwards, key = { it.def.id }) { item ->
-                        LiquidGlassCard(
-                            modifier = Modifier.width(142.dp),
-                            cornerRadius = 22.dp,
-                            accentRim = item.unlocked
-                        ) {
-                            Column(
-                                modifier = Modifier.padding(14.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally
-                            ) {
-                                Image(
-                                    painter = painterResource(item.def.iconRes),
-                                    contentDescription = item.def.title,
-                                    colorFilter = if (item.def.iconRes == R.drawable.sociallite_logo) {
-                                        ColorFilter.tint(MaterialTheme.colorScheme.onSurface)
-                                    } else null,
-                                    modifier = Modifier
-                                        .size(64.dp)
-                                        .alpha(if (item.unlocked) 1f else 0.35f)
-                                )
-                                Spacer(Modifier.height(8.dp))
-                                Text(
-                                    text = item.def.title,
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = FontWeight.SemiBold,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    textAlign = TextAlign.Center
-                                )
-                                Text(
-                                    text = item.def.subtitle,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1
-                                )
-                                Spacer(Modifier.height(8.dp))
-                                LiquidProgressBar(
-                                    progress = item.progressFraction,
-                                    height = 5.dp
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
 
-        // Service Health Checkup (hidden in Kid Mode)
-        if (!isKid) {
-            item {
-                ServiceHealthCard(
-                    health = health,
-                    onRefresh = {
-                        scope.launch {
-                            health = withContext(Dispatchers.IO) { ServiceHealthChecker.inspect(context) }
-                        }
-                    },
-                    onSelectPermission = { activeGuideItem = it }
-                )
-            }
-
-            // Preferences Card (Daily Goal, Theme, Locale, Family Mode, Replay Onboarding)
-            item {
-                LiquidGlassCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    cornerRadius = 26.dp
-                ) {
-                    Column(modifier = Modifier.padding(18.dp)) {
-                        Text("Preferences & Appearance", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                        Spacer(Modifier.height(14.dp))
-
+                    // 16 Local Awards Trophy Showcase
+                    Column {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("Daily Social Goal", style = MaterialTheme.typography.titleSmall)
                             Text(
-                                "${settings.dailyGoalMinutes} min",
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = SocialBlockColors.Accent
+                                text = "Local Awards ($unlockedCount/${evaluatedAwards.size})",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.SemiBold
                             )
-                        }
-                        Spacer(Modifier.height(6.dp))
-                        LiquidSlider(
-                            value = settings.dailyGoalMinutes.toFloat(),
-                            onValueChange = { m -> onUpdateSettings { it.copy(dailyGoalMinutes = (m.toInt() / 5) * 5) } },
-                            valueRange = 15f..240f,
-                            stepSize = 5f
-                        )
-
-                        Spacer(Modifier.height(12.dp))
-                        Text("Theme", style = MaterialTheme.typography.titleSmall)
-                        Spacer(Modifier.height(8.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            ThemeMode.entries.forEach { mode ->
-                                LiquidChip(
-                                    label = mode.name.lowercase().replaceFirstChar { it.uppercase() },
-                                    selected = settings.themeMode == mode,
-                                    onClick = { onUpdateSettings { it.copy(themeMode = mode) } }
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Image(
+                                    painter = painterResource(R.drawable.ic_laurel_leading),
+                                    contentDescription = null,
+                                    colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onSurfaceVariant),
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Text(" Offline Milestones ", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Image(
+                                    painter = painterResource(R.drawable.ic_laurel_trailing),
+                                    contentDescription = null,
+                                    colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onSurfaceVariant),
+                                    modifier = Modifier.size(18.dp)
                                 )
                             }
                         }
-
-                        Spacer(Modifier.height(16.dp))
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
-                                Text("Parent / Family Mode Tab", style = MaterialTheme.typography.titleSmall)
-                                Text(
-                                    "Show the PIN-protected Family controls tab",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                            LiquidToggle(
-                                checked = settings.parentModeEnabled,
-                                onCheckedChange = { enabled ->
-                                    onUpdateSettings {
-                                        it.copy(
-                                            parentModeEnabled = enabled,
-                                            accountMode = if (enabled) AccountMode.PARENT else AccountMode.PERSONAL
+                        Spacer(Modifier.height(10.dp))
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            items(evaluatedAwards, key = { it.def.id }) { item ->
+                                LiquidGlassCard(
+                                    modifier = Modifier.width(142.dp),
+                                    cornerRadius = 22.dp,
+                                    accentRim = item.unlocked
+                                ) {
+                                    Column(
+                                        modifier = Modifier.padding(14.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally
+                                    ) {
+                                        Image(
+                                            painter = painterResource(item.def.iconRes),
+                                            contentDescription = item.def.title,
+                                            colorFilter = if (item.def.iconRes == R.drawable.sociallite_logo) {
+                                                ColorFilter.tint(MaterialTheme.colorScheme.onSurface)
+                                            } else null,
+                                            modifier = Modifier
+                                                .size(64.dp)
+                                                .alpha(if (item.unlocked) 1f else 0.35f)
+                                        )
+                                        Spacer(Modifier.height(8.dp))
+                                        Text(
+                                            text = item.def.title,
+                                            style = MaterialTheme.typography.labelLarge,
+                                            fontWeight = FontWeight.SemiBold,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            textAlign = TextAlign.Center
+                                        )
+                                        Text(
+                                            text = item.def.subtitle,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 1
+                                        )
+                                        Spacer(Modifier.height(8.dp))
+                                        LiquidProgressBar(
+                                            progress = item.progressFraction,
+                                            height = 5.dp
                                         )
                                     }
                                 }
-                            )
-                        }
-
-                        Spacer(Modifier.height(16.dp))
-                        Text("Language (8 Locales)", style = MaterialTheme.typography.titleSmall)
-                        Spacer(Modifier.height(8.dp))
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            SUPPORTED_LOCALES.forEach { (code, label) ->
-                                LiquidChip(
-                                    label = label,
-                                    selected = settings.appLocale == code,
-                                    onClick = { onChangeLocale(code) }
-                                )
                             }
                         }
+                    }
 
-                        Spacer(Modifier.height(18.dp))
-                        LiquidButton(
-                            onClick = onReplayOnboarding,
-                            style = LiquidButtonStyle.SecondaryGlass,
-                            height = 48.dp,
-                            modifier = Modifier.fillMaxWidth()
+                    // Open Source (MIT License) + Developer Info & Play Store Auto-Update Checker
+                    if (adaptive.useTwoPaneLayout) {
+                        OpenSourceCard()
+                        AboutAndDeveloperCard(
+                            autoCheckUpdates = settings.autoCheckUpdates,
+                            isKidMode = isKid,
+                            onToggleAutoCheck = { enabled ->
+                                onUpdateSettings { it.copy(autoCheckUpdates = enabled) }
+                            }
+                        )
+                    }
+                },
+                right = {
+                    // Service Health Checkup (hidden in Kid Mode)
+                    if (!isKid) {
+                        ServiceHealthCard(
+                            health = health,
+                            onRefresh = {
+                                scope.launch {
+                                    health = withContext(Dispatchers.IO) { ServiceHealthChecker.inspect(context) }
+                                }
+                            },
+                            onSelectPermission = { activeGuideItem = it }
+                        )
+
+                        // Preferences Card (Daily Goal, Theme, Locale, Family Mode, Replay Onboarding)
+                        LiquidGlassCard(
+                            modifier = Modifier.fillMaxWidth(),
+                            cornerRadius = 26.dp
                         ) {
-                            Icon(Icons.Rounded.Replay, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Text("Replay Onboarding Walkthrough", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Medium)
+                            Column(modifier = Modifier.padding(18.dp)) {
+                                Text("Preferences & Appearance", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                                Spacer(Modifier.height(14.dp))
+
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text("Daily Social Goal", style = MaterialTheme.typography.titleSmall)
+                                    Text(
+                                        "${settings.dailyGoalMinutes} min",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = SocialBlockColors.Accent
+                                    )
+                                }
+                                Spacer(Modifier.height(6.dp))
+                                LiquidSlider(
+                                    value = settings.dailyGoalMinutes.toFloat(),
+                                    onValueChange = { m -> onUpdateSettings { it.copy(dailyGoalMinutes = (m.toInt() / 5) * 5) } },
+                                    valueRange = 15f..240f,
+                                    stepSize = 5f
+                                )
+
+                                Spacer(Modifier.height(12.dp))
+                                Text("Theme", style = MaterialTheme.typography.titleSmall)
+                                Spacer(Modifier.height(8.dp))
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    ThemeMode.entries.forEach { mode ->
+                                        LiquidChip(
+                                            label = mode.name.lowercase().replaceFirstChar { it.uppercase() },
+                                            selected = settings.themeMode == mode,
+                                            onClick = { onUpdateSettings { it.copy(themeMode = mode) } }
+                                        )
+                                    }
+                                }
+
+                                Spacer(Modifier.height(16.dp))
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                                        Text("Parent / Family Mode Tab", style = MaterialTheme.typography.titleSmall)
+                                        Text(
+                                            "Show the PIN-protected Family controls tab",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                    LiquidToggle(
+                                        checked = settings.parentModeEnabled,
+                                        onCheckedChange = { enabled ->
+                                            onUpdateSettings {
+                                                it.copy(
+                                                    parentModeEnabled = enabled,
+                                                    accountMode = if (enabled) AccountMode.PARENT else AccountMode.PERSONAL
+                                                )
+                                            }
+                                        }
+                                    )
+                                }
+
+                                Spacer(Modifier.height(16.dp))
+                                Text("Language (8 Locales)", style = MaterialTheme.typography.titleSmall)
+                                Spacer(Modifier.height(8.dp))
+                                FlowRow(
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    SUPPORTED_LOCALES.forEach { (code, label) ->
+                                        LiquidChip(
+                                            label = label,
+                                            selected = settings.appLocale == code,
+                                            onClick = { onChangeLocale(code) }
+                                        )
+                                    }
+                                }
+
+                                Spacer(Modifier.height(18.dp))
+                                LiquidButton(
+                                    onClick = onReplayOnboarding,
+                                    style = LiquidButtonStyle.SecondaryGlass,
+                                    height = 48.dp,
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Icon(Icons.Rounded.Replay, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    Text("Replay Onboarding Walkthrough", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Medium)
+                                }
+                            }
                         }
                     }
-                }
-            }
-        }
 
-        // Developer Info, Version Number & Play Store Auto-Update Checker (last card on Settings page)
-        item {
-            AboutAndDeveloperCard(
-                autoCheckUpdates = settings.autoCheckUpdates,
-                isKidMode = isKid,
-                onToggleAutoCheck = { enabled ->
-                    onUpdateSettings { it.copy(autoCheckUpdates = enabled) }
+                    // On phones, Open Source & About/Developer stay at the bottom of the Settings page
+                    if (!adaptive.useTwoPaneLayout) {
+                        OpenSourceCard()
+                        AboutAndDeveloperCard(
+                            autoCheckUpdates = settings.autoCheckUpdates,
+                            isKidMode = isKid,
+                            onToggleAutoCheck = { enabled ->
+                                onUpdateSettings { it.copy(autoCheckUpdates = enabled) }
+                            }
+                        )
+                    }
                 }
             )
         }
@@ -979,6 +997,124 @@ private fun ServiceHealthCard(
 }
 
 @Composable
+private fun OpenSourceCard() {
+    val context = LocalContext.current
+    val onSurface = MaterialTheme.colorScheme.onSurface
+    val onSurfaceVar = MaterialTheme.colorScheme.onSurfaceVariant
+
+    val openUrl: (String) -> Unit = remember(context) {
+        { url ->
+            runCatching {
+                context.startActivity(
+                    Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                )
+            }
+        }
+    }
+
+    LiquidGlassCard(
+        modifier = Modifier.fillMaxWidth(),
+        cornerRadius = 26.dp
+    ) {
+        Column(modifier = Modifier.padding(18.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.weight(1f).padding(end = 10.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(38.dp)
+                            .clip(CircleShape)
+                            .background(SocialBlockColors.Accent.copy(alpha = 0.14f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Code,
+                            contentDescription = null,
+                            tint = SocialBlockColors.Accent,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Column {
+                        Text(
+                            text = "Open Source Project",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = onSurface
+                        )
+                        Text(
+                            text = "Free, transparent & community-driven",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = onSurfaceVar
+                        )
+                    }
+                }
+                GlassPillBadge(accent = true) {
+                    Text(
+                        text = "MIT License",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = SocialBlockColors.Accent,
+                        maxLines = 1
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(12.dp))
+            Text(
+                text = "SocialBlock is completely open-sourced under the MIT License. Anyone can inspect the code, fork it, report issues, or contribute improvements on GitHub.",
+                style = MaterialTheme.typography.bodySmall,
+                color = onSurfaceVar
+            )
+
+            Spacer(Modifier.height(14.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                LiquidButton(
+                    onClick = { openUrl("https://github.com/nabil24024004/Social-Block") },
+                    style = LiquidButtonStyle.Accent,
+                    height = 44.dp,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Text(
+                        text = "Contribute on GitHub",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1
+                    )
+                }
+                LiquidButton(
+                    onClick = { openUrl("https://github.com/nabil24024004/Social-Block/blob/main/LICENSE") },
+                    style = LiquidButtonStyle.SubtleGlass,
+                    height = 44.dp,
+                    contentPadding = PaddingValues(horizontal = 14.dp)
+                ) {
+                    Text(
+                        text = "License",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun AboutAndDeveloperCard(
     autoCheckUpdates: Boolean,
     isKidMode: Boolean,
@@ -1228,7 +1364,7 @@ private fun AboutAndDeveloperCard(
                 fontWeight = FontWeight.Bold
             )
             Text(
-                text = "Engineered & designed by Sheikh Azwad Abrar Nabil (Abrar) • 100% on-device privacy",
+                text = "Built & designed by Abrar Nabil • 100% on-device privacy",
                 style = MaterialTheme.typography.bodySmall,
                 color = onSurfaceVar
             )

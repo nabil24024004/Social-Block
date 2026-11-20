@@ -7,12 +7,14 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
@@ -62,6 +64,8 @@ import com.neosparkx.socialblock.model.AccountMode
 import com.neosparkx.socialblock.model.AwardProgress
 import com.neosparkx.socialblock.model.MainTab
 import com.neosparkx.socialblock.model.Platform
+import com.neosparkx.socialblock.ui.adaptive.LiquidNavigationRail
+import com.neosparkx.socialblock.ui.adaptive.ProvideAdaptiveWindowInfo
 import com.neosparkx.socialblock.ui.components.ParentalPinVerifyDialog
 import com.neosparkx.socialblock.ui.components.PlatformRulesSheet
 import com.neosparkx.socialblock.ui.glass.LiquidBottomTab
@@ -175,6 +179,7 @@ fun MainShell(
     }
 
     MonochromeGlassCanvas(modifier = Modifier.fillMaxSize()) { rootBackdrop ->
+        ProvideAdaptiveWindowInfo(modifier = Modifier.fillMaxSize()) { adaptive ->
         val navigateToTab: (Int) -> Unit = remember(visibleTabs.size, pagerState, scope) {
             { idx ->
                 val clamped = idx.coerceIn(0, (visibleTabs.size - 1).coerceAtLeast(0))
@@ -196,15 +201,24 @@ fun MainShell(
             }
         }
 
-        // Synced HorizontalPager keeping adjacent tab warm with lean analytic GPU shapes
-        HorizontalPager(
-            state = pagerState,
-            modifier = Modifier
-                .fillMaxSize()
-                .statusBarsPadding(),
-            beyondViewportPageCount = 1,
-            key = { pageIdx -> visibleTabs.getOrElse(pageIdx) { MainTab.HOME }.route }
-        ) { pageIdx ->
+        val nowMs = System.currentTimeMillis()
+        val focusOrBoxActive = settings.isFocusActive(nowMs) || settings.isBlockBoxActive(nowMs)
+        val railShieldActive = vpnActive || focusOrBoxActive
+        val railShieldLabel = when {
+            settings.isBlockBoxActive(nowMs) -> "Block Box On"
+            settings.isFocusActive(nowMs) -> "Focus Active"
+            vpnActive -> "DNS Shield On"
+            else -> "Shields Ready"
+        }
+
+        val pagerContent: @Composable (Modifier) -> Unit = { pagerModifier ->
+            // Synced HorizontalPager keeping adjacent tab warm with lean analytic GPU shapes
+            HorizontalPager(
+                state = pagerState,
+                modifier = pagerModifier,
+                beyondViewportPageCount = 1,
+                key = { pageIdx -> visibleTabs.getOrElse(pageIdx) { MainTab.HOME }.route }
+            ) { pageIdx ->
                 when (visibleTabs.getOrElse(pageIdx) { MainTab.HOME }) {
                     MainTab.HOME -> HomeScreen(
                         settings = settings,
@@ -361,47 +375,90 @@ fun MainShell(
                     }
                 }
             }
+        }
 
-        // Authentic iOS 26 Liquid Glass Floating Bottom Bar with Draggable Sliding Optical-Lens Pill
-        AnimatedVisibility(
-            visible = activeWebSession == null,
-            enter = slideInVertically(animationSpec = tween(240)) { it } + fadeIn(tween(200)),
-            exit = slideOutVertically(animationSpec = tween(220)) { it } + fadeOut(tween(180)),
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .navigationBarsPadding()
-                .padding(horizontal = 16.dp, vertical = 12.dp)
-        ) {
-            val selectedTabIndexProvider = remember(pagerState) { { pagerState.targetPage } }
-            LiquidBottomTabs(
-                selectedTabIndex = selectedTabIndexProvider,
-                onTabSelected = navigateToTab,
-                backdrop = rootBackdrop,
-                tabsCount = visibleTabs.size,
-                modifier = Modifier.fillMaxWidth()
+        if (adaptive.useNavigationRail) {
+            // Unfolded Foldables & Tablets: Floating Liquid Glass Navigation Rail + Wide Adaptive Pager
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .statusBarsPadding()
+                    .navigationBarsPadding()
             ) {
-                val inactiveColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.62f)
-                val activeColor = com.neosparkx.socialblock.ui.theme.SocialBlockColors.Accent
-                visibleTabs.forEachIndexed { idx, tab ->
-                    LiquidBottomTab(
-                        index = idx,
-                        onClick = { navigateToTab(idx) }
-                    ) { selected ->
-                        val tint = if (selected) activeColor else inactiveColor
-                        Icon(
-                            imageVector = iconForTab(tab),
-                            contentDescription = tab.label,
-                            tint = tint,
-                            modifier = Modifier.size(21.dp)
-                        )
-                        if (visibleTabs.size <= 5 || selected) {
-                            Text(
-                                text = tab.label,
-                                fontSize = 10.sp,
-                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                                color = tint,
-                                maxLines = 1
+                if (activeWebSession == null) {
+                    LiquidNavigationRail(
+                        tabs = visibleTabs,
+                        selectedIndex = pagerState.targetPage,
+                        expanded = adaptive.useExpandedSidebar,
+                        shieldActive = railShieldActive,
+                        shieldLabel = railShieldLabel,
+                        iconForTab = ::iconForTab,
+                        onSelectTab = navigateToTab,
+                        modifier = Modifier.padding(start = 16.dp, top = 16.dp, bottom = 16.dp)
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxSize(),
+                    contentAlignment = Alignment.TopCenter
+                ) {
+                    pagerContent(
+                        Modifier
+                            .fillMaxSize()
+                            .widthIn(max = 1220.dp)
+                    )
+                }
+            }
+        } else {
+            // Compact Phones & Folded Outer Cover Screens: Full-Width Pager + Floating Bottom Bar
+            pagerContent(
+                Modifier
+                    .fillMaxSize()
+                    .statusBarsPadding()
+            )
+
+            // Authentic iOS 26 Liquid Glass Floating Bottom Bar with Draggable Sliding Optical-Lens Pill
+            AnimatedVisibility(
+                visible = activeWebSession == null,
+                enter = slideInVertically(animationSpec = tween(240)) { it } + fadeIn(tween(200)),
+                exit = slideOutVertically(animationSpec = tween(220)) { it } + fadeOut(tween(180)),
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .navigationBarsPadding()
+                    .padding(horizontal = 16.dp, vertical = 12.dp)
+            ) {
+                val selectedTabIndexProvider = remember(pagerState) { { pagerState.targetPage } }
+                LiquidBottomTabs(
+                    selectedTabIndex = selectedTabIndexProvider,
+                    onTabSelected = navigateToTab,
+                    backdrop = rootBackdrop,
+                    tabsCount = visibleTabs.size,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    val inactiveColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.62f)
+                    val activeColor = com.neosparkx.socialblock.ui.theme.SocialBlockColors.Accent
+                    visibleTabs.forEachIndexed { idx, tab ->
+                        LiquidBottomTab(
+                            index = idx,
+                            onClick = { navigateToTab(idx) }
+                        ) { selected ->
+                            val tint = if (selected) activeColor else inactiveColor
+                            Icon(
+                                imageVector = iconForTab(tab),
+                                contentDescription = tab.label,
+                                tint = tint,
+                                modifier = Modifier.size(21.dp)
                             )
+                            if (visibleTabs.size <= 5 || selected) {
+                                Text(
+                                    text = tab.label,
+                                    fontSize = 10.sp,
+                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                                    color = tint,
+                                    maxLines = 1
+                                )
+                            }
                         }
                     }
                 }
@@ -484,6 +541,7 @@ fun MainShell(
                 },
                 onDismiss = { showExitKidModePin = false }
             )
+        }
         }
     }
 }
