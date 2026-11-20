@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Privacy Policy — SocialBlock by NeosparkX</title>
+  <style>
+    :root {
+      --bg: #08080c;
+      --card: #12121a;
+      --border: rgba(255, 255, 255, 0.10);
+      --text: #f3f3f7;
+      --muted: #a1a1b2;
+      --accent: #8839ef;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: radial-gradient(circle at top right, rgba(136, 57, 239, 0.18), transparent 45%), var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      padding: 40px 20px;
+    }
+    main {
+      max-width: 820px;
+      margin: 0 auto;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 40px;
+    }
+    h1 { margin-top: 0; font-size: 2rem; letter-spacing: -0.02em; }
+    h2 { margin-top: 2rem; font-size: 1.25rem; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+    h3 { margin-top: 1.25rem; font-size: 1.05rem; color: #d5b8ff; }
+    p, li { color: var(--muted); }
+    strong { color: var(--text); }
+    a { color: #b985ff; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .badge {
+      display: inline-block;
+      background: rgba(136, 57, 239, 0.18);
+      border: 1px solid rgba(136, 57, 239, 0.45);
+      color: #d7b7ff;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 14px;
+    }
+    .meta {
+      font-size: 0.92rem;
+      color: var(--muted);
+      margin-bottom: 24px;
+    }
+    code {
+      background: rgba(255, 255, 255, 0.08);
+      padding: 2px 6px;
+      border-radius: 6px;
+      color: var(--text);
+      font-size: 0.9em;
+    }
+    footer {
+      margin-top: 32px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <span class="badge">100% On-Device Privacy</span>
+    <h1>Privacy Policy — SocialBlock</h1>
+    <div class="meta">
+      <strong>Effective Date:</strong> November 20, 2026 &nbsp;•&nbsp;
+      <strong>Developer:</strong> NeosparkX (Sheikh Azwad Abrar Nabil) &nbsp;•&nbsp;
+      <strong>Package:</strong> <code>com.neosparkx.socialblock</code>
+    </div>
+
+    <h2>1. Summary</h2>
+    <p>
+      SocialBlock is an <strong>offline-first digital wellbeing and focus application</strong>.
+      It requires no user account, contains zero ads, includes zero analytics or tracking SDKs,
+      and never collects, transmits, sells, or shares personal data. All settings, focus schedules,
+      screen-time analytics, and Parental PIN hashes remain exclusively on your Android device.
+    </p>
+
+    <h2>2. Sensitive Permissions &amp; On-Device Usage</h2>
+
+    <h3>Android AccessibilityService API</h3>
+    <ul>
+      <li><strong>App &amp; Sleep Blocker (<code>AppBlockerService</code>):</strong> Reads only the currently active foreground app package name on-device to enforce Focus timers, Block Box locks, Sleep schedules, daily budgets, and Parental locks. Never reads passwords, keystrokes, or messages.</li>
+      <li><strong>Short-Form Feed Shield (<code>NativeReelsBlockerService</code>):</strong> Inspects view labels and bounds strictly inside selected social apps (Instagram, YouTube, TikTok, Snapchat, X, Facebook, LinkedIn, Reddit) to detect Reels, Shorts, Spotlight, and For You feeds and navigate back cleanly. Never captures screenshots or transmits screen content.</li>
+    </ul>
+
+    <h3>Android VpnService (Local DNS Shield)</h3>
+    <p>
+      Creates a <strong>local-only loopback VPN interface</strong> to inspect DNS queries on-device and block distraction, adult, gambling, gaming, news, or custom domains locally (returning <code>0.0.0.0</code>/<code>NXDOMAIN</code>). Allowed queries go directly to standard public DNS (<code>8.8.8.8</code>). No traffic is routed through any remote VPN server and zero browsing history is logged.
+    </p>
+
+    <h3>Additional Permissions</h3>
+    <ul>
+      <li><strong>Installed Apps (<code>QUERY_ALL_PACKAGES</code>):</strong> Lets you pick installed apps to block and renders app names/icons in your local screen-time breakdown. Never leaves your device.</li>
+      <li><strong>Usage Access (Optional):</strong> Computes your local 14-day screen-time trend, app breakdown, and 24-hour heatmap inside Android's local Room database.</li>
+      <li><strong>Display Over Other Apps:</strong> Renders the calm lock overlay and short-form shield banner when a rule fires.</li>
+      <li><strong>Notification Access (Optional):</strong> Redirects chosen social alerts into clean WebViews locally without logging notification contents.</li>
+      <li><strong>Device Administrator (Optional):</strong> Prevents impulsive uninstallation during Hard Mode, Sleep Lock, or Parental Lock. Uses zero wipe/lock policies and can be revoked anytime in Android Settings.</li>
+      <li><strong>Camera &amp; Microphone (Optional):</strong> Used only when you actively engage camera/audio inside an in-app sanitized WebView.</li>
+    </ul>
+
+    <h2>3. Third-Party Websites &amp; Google Play Updates</h2>
+    <p>
+      When using sanitized WebViews to access external websites (Instagram, YouTube, TikTok, etc.), your browser session connects directly to those sites under their respective privacy policies. SocialBlock uses Google Play's official In-App Updates API to check Google Play for new versions (toggleable anytime in Settings).
+    </p>
+
+    <h2>4. Data Deletion</h2>
+    <p>
+      All local data is stored with <code>android:allowBackup="false"</code>. You can erase all app data instantly via <strong>Android Settings → Apps → SocialBlock → Storage → Clear data</strong> or by uninstalling the app.
+    </p>
+
+    <h2>5. Contact</h2>
+    <p>
+      <strong>NeosparkX — Sheikh Azwad Abrar Nabil</strong><br />
+      Email: <a href="mailto:abrar@neosparkx.com">abrar@neosparkx.com</a><br />
+      Website: <a href="https://neosparkx.com">https://neosparkx.com</a><br />
+      GitHub: <a href="https://github.com/nabil24024004/Social-Block">https://github.com/nabil24024004/Social-Block</a>
+    </p>
+
+    <footer>
+      SocialBlock by NeosparkX • Built for calm focus &amp; on-device privacy.
+    </footer>
+  </main>
+</body>
+</html>

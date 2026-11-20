@@ -77,7 +77,7 @@ enum class ShieldPermissionItem(
         badgeTag = "Required",
         isMandatory = true,
         icon = Icons.Rounded.Shield,
-        privacyNote = "100% on-device. SocialBlock only reads which app is in the foreground — never passwords, keystrokes, or screen content.",
+        privacyNote = "Prominent Disclosure: SocialBlock uses Android's AccessibilityService API strictly on-device to detect which app is currently in the foreground so it can enforce your Focus, Sleep, Block Box, and daily app limits. No passwords, keystrokes, messages, or personal data are ever collected, stored, or shared off your device.",
         steps = listOf(
             "Tap \"Open Accessibility Settings\" below.",
             "Tap \"Installed apps\" (Samsung One UI) or \"Downloaded apps\".",
@@ -92,7 +92,7 @@ enum class ShieldPermissionItem(
         badgeTag = "Required",
         isMandatory = true,
         icon = Icons.Rounded.AccessibilityNew,
-        privacyNote = "Runs strictly offline on your phone to detect short-form video tabs and back out cleanly.",
+        privacyNote = "Prominent Disclosure: SocialBlock uses Android's AccessibilityService API strictly on-device to inspect view labels inside selected social apps, detect short-form video tabs (Reels, Shorts, Spotlight, For You), and navigate back cleanly. Zero screen content or personal data is ever recorded or transmitted.",
         steps = listOf(
             "Tap \"Open Accessibility Settings\" below.",
             "Tap \"Installed apps\" (Samsung One UI) or \"Downloaded apps\".",
@@ -152,7 +152,7 @@ enum class ShieldPermissionItem(
         privacyNote = "SocialBlock uses event-driven services with near-zero idle battery drain.",
         steps = listOf(
             "Tap \"Open Battery Settings\" below.",
-            "Choose \"Allow\" or select \"Unrestricted\" so Focus & Sleep schedules always fire on time."
+            "Switch the filter to \"All apps\", find \"SocialBlock\", and set battery usage to \"Unrestricted\" / \"Don't optimize\"."
         ),
         primaryActionLabel = "Open Battery Settings"
     ),

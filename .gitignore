@@ -12,8 +12,14 @@ captures/
 
 # Local machine configuration & signing secrets
 local.properties
+keystore.properties
+keystore/
 *.keystore
 *.jks
+*.p12
+*.pem
+play-store-release/keystore-info.txt
+play-store-release/mapping.txt
 google-services.json
 
 # Android Studio / IntelliJ IDE

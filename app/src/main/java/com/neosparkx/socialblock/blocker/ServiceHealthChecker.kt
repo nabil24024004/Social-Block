@@ -191,18 +191,11 @@ object ServiceHealthChecker {
 
     fun openBatteryOptimizationSettings(context: Context) {
         val activity = context.findActivity()
-        val intent = Intent(
-            Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
-            Uri.parse("package:${context.packageName}")
-        ).apply {
+        val intent = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS).apply {
             if (activity == null) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
         runCatching { (activity ?: context).startActivity(intent) }.onFailure {
-            runCatching {
-                context.startActivity(
-                    Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                )
-            }
+            openAppDetailsSettings(context)
         }
     }
 

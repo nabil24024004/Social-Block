@@ -35,6 +35,7 @@ import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.Email
 import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.PrivacyTip
 import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material.icons.rounded.Shop
 import androidx.compose.material.icons.rounded.SystemUpdate
@@ -1252,6 +1253,12 @@ private fun AboutAndDeveloperCard(
                     label = "GitHub",
                     value = "github.com/nabil24024004/Social-Block",
                     onClick = { openUrl("https://github.com/nabil24024004/Social-Block") }
+                )
+                DeveloperInfoRow(
+                    icon = Icons.Rounded.PrivacyTip,
+                    label = "Privacy Policy",
+                    value = "100% On-Device • Zero Data Collected",
+                    onClick = { openUrl("https://github.com/nabil24024004/Social-Block/blob/main/PRIVACY_POLICY.md") }
                 )
             }
 
