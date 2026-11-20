@@ -1,0 +1,1326 @@
+package com.neosparkx.socialblock.ui.screens
+
+import android.content.Intent
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
+import androidx.compose.material.icons.rounded.Code
+import androidx.compose.material.icons.rounded.Email
+import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.Replay
+import androidx.compose.material.icons.rounded.Shop
+import androidx.compose.material.icons.rounded.SystemUpdate
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.neosparkx.socialblock.BuildConfig
+import com.neosparkx.socialblock.R
+import com.neosparkx.socialblock.blocker.ServiceHealthChecker
+import com.neosparkx.socialblock.blocker.ServiceHealthSnapshot
+import com.neosparkx.socialblock.data.AppSettingsState
+import com.neosparkx.socialblock.data.AwardEvaluator
+import com.neosparkx.socialblock.data.PlayStoreUpdateChecker
+import com.neosparkx.socialblock.data.PlayUpdateState
+import com.neosparkx.socialblock.data.ScreenTimeSnapshot
+import com.neosparkx.socialblock.data.ScreenTimeTracker
+import com.neosparkx.socialblock.model.AccountMode
+import com.neosparkx.socialblock.model.AwardProgress
+import com.neosparkx.socialblock.model.ThemeMode
+import com.neosparkx.socialblock.ui.components.GuidedPermissionCard
+import com.neosparkx.socialblock.ui.components.PermissionGuideSheet
+import com.neosparkx.socialblock.ui.components.ShieldPermissionItem
+import com.neosparkx.socialblock.ui.glass.GlassPillBadge
+import com.neosparkx.socialblock.ui.glass.LiquidButton
+import com.neosparkx.socialblock.ui.glass.LiquidButtonStyle
+import com.neosparkx.socialblock.ui.glass.LiquidChip
+import com.neosparkx.socialblock.ui.glass.LiquidGlassCard
+import com.neosparkx.socialblock.ui.glass.LiquidGlassSubCard
+import com.neosparkx.socialblock.ui.glass.LiquidProgressBar
+import com.neosparkx.socialblock.ui.glass.LiquidSlider
+import com.neosparkx.socialblock.ui.glass.LiquidToggle
+import com.neosparkx.socialblock.ui.theme.SocialBlockColors
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
+private val SUPPORTED_LOCALES = listOf(
+    "" to "System",
+    "en" to "English",
+    "es" to "Español",
+    "fr" to "Français",
+    "de" to "Deutsch",
+    "ar" to "العربية",
+    "pt" to "Português",
+    "it" to "Italiano",
+    "ja" to "日本語"
+)
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun ProfileScreen(
+    settings: AppSettingsState,
+    screenTime: ScreenTimeSnapshot,
+    awardProgress: AwardProgress,
+    onUpdateSettings: ((AppSettingsState) -> AppSettingsState) -> Unit,
+    onChangeLocale: (String) -> Unit,
+    onReplayOnboarding: () -> Unit,
+    onExitKidModeRequest: () -> Unit
+) {
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val scope = rememberCoroutineScope()
+    var health by remember { mutableStateOf(ServiceHealthChecker.cachedSnapshot ?: ServiceHealthSnapshot.Empty) }
+    var activeGuideItem by remember { mutableStateOf<ShieldPermissionItem?>(null) }
+    val evaluatedAwards = remember(awardProgress) { AwardEvaluator.evaluateAll(awardProgress) }
+    val unlockedCount = evaluatedAwards.count { it.unlocked }
+    val isKid = settings.accountMode == AccountMode.KID
+
+    LaunchedEffect(Unit) {
+        health = withContext(Dispatchers.IO) { ServiceHealthChecker.inspect(context) }
+    }
+
+    DisposableEffect(lifecycleOwner) {
+        val obs = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                scope.launch {
+                    health = withContext(Dispatchers.IO) { ServiceHealthChecker.inspect(context) }
+                }
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(obs)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(obs) }
+    }
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 112.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        // Header Profile Card
+        item {
+            LiquidGlassCard(
+                modifier = Modifier.fillMaxWidth(),
+                cornerRadius = 26.dp,
+                elevated = true
+            ) {
+                Row(
+                    modifier = Modifier.padding(18.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                        Image(
+                            painter = painterResource(R.drawable.sociallite_logo),
+                            contentDescription = "SocialBlock",
+                            colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onSurface),
+                            modifier = Modifier
+                                .size(48.dp)
+                                .clip(RoundedCornerShape(14.dp))
+                        )
+                        Spacer(Modifier.width(12.dp))
+                        Column {
+                            Text(
+                                text = "SocialBlock Offline",
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = "All Pro & Family features unlocked • Zero telemetry",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                    if (isKid) {
+                        LiquidButton(
+                            onClick = onExitKidModeRequest,
+                            style = LiquidButtonStyle.SecondaryGlass,
+                            height = 38.dp
+                        ) {
+                            Text("Parent PIN", style = MaterialTheme.typography.labelMedium)
+                        }
+                    }
+                }
+            }
+        }
+
+        // 14-Day Interactive Screen-Time Analytics, Platform Breakdown & 24-Hour Heatmap
+        item {
+            ScreenTimeAnalyticsCard(
+                settings = settings,
+                screenTime = screenTime,
+                onOpenUsageAccess = { ServiceHealthChecker.openUsageAccessSettings(context) }
+            )
+        }
+
+        // 16 Local Awards Trophy Showcase
+        item {
+            Column {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Local Awards ($unlockedCount/${evaluatedAwards.size})",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Image(
+                            painter = painterResource(R.drawable.ic_laurel_leading),
+                            contentDescription = null,
+                            colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onSurfaceVariant),
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Text(" Offline Milestones ", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Image(
+                            painter = painterResource(R.drawable.ic_laurel_trailing),
+                            contentDescription = null,
+                            colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onSurfaceVariant),
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    items(evaluatedAwards, key = { it.def.id }) { item ->
+                        LiquidGlassCard(
+                            modifier = Modifier.width(142.dp),
+                            cornerRadius = 22.dp,
+                            accentRim = item.unlocked
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(14.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Image(
+                                    painter = painterResource(item.def.iconRes),
+                                    contentDescription = item.def.title,
+                                    colorFilter = if (item.def.iconRes == R.drawable.sociallite_logo) {
+                                        ColorFilter.tint(MaterialTheme.colorScheme.onSurface)
+                                    } else null,
+                                    modifier = Modifier
+                                        .size(64.dp)
+                                        .alpha(if (item.unlocked) 1f else 0.35f)
+                                )
+                                Spacer(Modifier.height(8.dp))
+                                Text(
+                                    text = item.def.title,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    textAlign = TextAlign.Center
+                                )
+                                Text(
+                                    text = item.def.subtitle,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1
+                                )
+                                Spacer(Modifier.height(8.dp))
+                                LiquidProgressBar(
+                                    progress = item.progressFraction,
+                                    height = 5.dp
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Service Health Checkup (hidden in Kid Mode)
+        if (!isKid) {
+            item {
+                ServiceHealthCard(
+                    health = health,
+                    onRefresh = {
+                        scope.launch {
+                            health = withContext(Dispatchers.IO) { ServiceHealthChecker.inspect(context) }
+                        }
+                    },
+                    onSelectPermission = { activeGuideItem = it }
+                )
+            }
+
+            // Preferences Card (Daily Goal, Theme, Locale, Family Mode, Replay Onboarding)
+            item {
+                LiquidGlassCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    cornerRadius = 26.dp
+                ) {
+                    Column(modifier = Modifier.padding(18.dp)) {
+                        Text("Preferences & Appearance", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        Spacer(Modifier.height(14.dp))
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("Daily Social Goal", style = MaterialTheme.typography.titleSmall)
+                            Text(
+                                "${settings.dailyGoalMinutes} min",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = SocialBlockColors.Accent
+                            )
+                        }
+                        Spacer(Modifier.height(6.dp))
+                        LiquidSlider(
+                            value = settings.dailyGoalMinutes.toFloat(),
+                            onValueChange = { m -> onUpdateSettings { it.copy(dailyGoalMinutes = (m.toInt() / 5) * 5) } },
+                            valueRange = 15f..240f,
+                            stepSize = 5f
+                        )
+
+                        Spacer(Modifier.height(12.dp))
+                        Text("Theme", style = MaterialTheme.typography.titleSmall)
+                        Spacer(Modifier.height(8.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            ThemeMode.entries.forEach { mode ->
+                                LiquidChip(
+                                    label = mode.name.lowercase().replaceFirstChar { it.uppercase() },
+                                    selected = settings.themeMode == mode,
+                                    onClick = { onUpdateSettings { it.copy(themeMode = mode) } }
+                                )
+                            }
+                        }
+
+                        Spacer(Modifier.height(16.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                                Text("Parent / Family Mode Tab", style = MaterialTheme.typography.titleSmall)
+                                Text(
+                                    "Show the PIN-protected Family controls tab",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            LiquidToggle(
+                                checked = settings.parentModeEnabled,
+                                onCheckedChange = { enabled ->
+                                    onUpdateSettings {
+                                        it.copy(
+                                            parentModeEnabled = enabled,
+                                            accountMode = if (enabled) AccountMode.PARENT else AccountMode.PERSONAL
+                                        )
+                                    }
+                                }
+                            )
+                        }
+
+                        Spacer(Modifier.height(16.dp))
+                        Text("Language (8 Locales)", style = MaterialTheme.typography.titleSmall)
+                        Spacer(Modifier.height(8.dp))
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            SUPPORTED_LOCALES.forEach { (code, label) ->
+                                LiquidChip(
+                                    label = label,
+                                    selected = settings.appLocale == code,
+                                    onClick = { onChangeLocale(code) }
+                                )
+                            }
+                        }
+
+                        Spacer(Modifier.height(18.dp))
+                        LiquidButton(
+                            onClick = onReplayOnboarding,
+                            style = LiquidButtonStyle.SecondaryGlass,
+                            height = 48.dp,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Icon(Icons.Rounded.Replay, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Text("Replay Onboarding Walkthrough", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Medium)
+                        }
+                    }
+                }
+            }
+        }
+
+        // Developer Info, Version Number & Play Store Auto-Update Checker (last card on Settings page)
+        item {
+            AboutAndDeveloperCard(
+                autoCheckUpdates = settings.autoCheckUpdates,
+                isKidMode = isKid,
+                onToggleAutoCheck = { enabled ->
+                    onUpdateSettings { it.copy(autoCheckUpdates = enabled) }
+                }
+            )
+        }
+    }
+
+    activeGuideItem?.let { item ->
+        PermissionGuideSheet(
+            item = item,
+            granted = item.isGranted(health),
+            context = context,
+            onDismiss = { activeGuideItem = null }
+        )
+    }
+}
+
+@Composable
+private fun ScreenTimeAnalyticsCard(
+    settings: AppSettingsState,
+    screenTime: ScreenTimeSnapshot,
+    onOpenUsageAccess: () -> Unit
+) {
+    val haptics = LocalHapticFeedback.current
+    val days = screenTime.last14Days
+    val barCount = days.size.coerceAtLeast(1)
+    var selectedDayIndex by remember(barCount) { mutableIntStateOf((barCount - 1).coerceAtLeast(0)) }
+    val safeSelectedIdx = selectedDayIndex.coerceIn(0, (barCount - 1).coerceAtLeast(0))
+    val selectedDay = days.getOrNull(safeSelectedIdx)
+
+    var manualWeekHeatmap by remember { mutableStateOf<Boolean?>(null) }
+    val showWeekHeatmap = manualWeekHeatmap ?: (screenTime.todayHourlySeconds.isEmpty() && screenTime.weekHourlySeconds.isNotEmpty())
+    var selectedHour by remember { mutableStateOf<Int?>(null) }
+
+    val dateFormatter = remember { DateTimeFormatter.ofPattern("EEE, MMM d", Locale.getDefault()) }
+    val selectedDayLabel = remember(selectedDay, safeSelectedIdx, barCount) {
+        if (selectedDay == null) {
+            "Today"
+        } else if (safeSelectedIdx == barCount - 1) {
+            "Today"
+        } else if (safeSelectedIdx == barCount - 2) {
+            "Yesterday"
+        } else {
+            runCatching { LocalDate.parse(selectedDay.dateKey).format(dateFormatter) }.getOrDefault(selectedDay.dateKey)
+        }
+    }
+
+    val goalSec = (settings.dailyGoalMinutes * 60).coerceAtLeast(60)
+    val maxDaySec = days.maxOfOrNull { it.totalSeconds } ?: 0
+    // Provide clean 25% vertical headroom above goal and peak day so the goal dashed line sits comfortably inside the plot
+    val chartTopSec = maxOf((goalSec * 1.25f).toInt(), (maxDaySec * 1.18f).toInt(), 300)
+
+    val onSurface = MaterialTheme.colorScheme.onSurface
+    val onSurfaceVar = MaterialTheme.colorScheme.onSurfaceVariant
+    val emptyBarColor = onSurface.copy(alpha = 0.13f)
+    val normalBarColor = onSurface.copy(alpha = 0.50f)
+    val overGoalBarColor = SocialBlockColors.Accent.copy(alpha = 0.72f)
+    val baselineColor = onSurface.copy(alpha = 0.10f)
+
+    LiquidGlassCard(
+        modifier = Modifier.fillMaxWidth(),
+        cornerRadius = 26.dp
+    ) {
+        Column(modifier = Modifier.padding(18.dp)) {
+            // Header + Selected Day Pill
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                    Text(
+                        text = "14-Day Screen-Time Trend",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        text = if (screenTime.usageAccessGranted) "Native social apps + clean WebViews" else "WebViews only • Grant Usage Access for native",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = onSurfaceVar
+                    )
+                }
+                GlassPillBadge(accent = true) {
+                    Text(
+                        text = "$selectedDayLabel • ${ScreenTimeTracker.formatDurationCompact(selectedDay?.totalSeconds ?: 0)}",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = SocialBlockColors.Accent,
+                        maxLines = 1
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(14.dp))
+
+            // 3 Summary Metric Sub-Cards (Today / 7-Day Avg / Goal)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                ScreenTimeStatMini(
+                    modifier = Modifier.weight(1f),
+                    label = "Today",
+                    value = ScreenTimeTracker.formatDurationCompact(screenTime.todayTotalSeconds),
+                    accent = screenTime.todayTotalSeconds > goalSec
+                )
+                ScreenTimeStatMini(
+                    modifier = Modifier.weight(1f),
+                    label = "7-Day Avg",
+                    value = ScreenTimeTracker.formatDurationCompact(screenTime.averageDailySeconds),
+                    accent = false
+                )
+                ScreenTimeStatMini(
+                    modifier = Modifier.weight(1f),
+                    label = "Daily Goal",
+                    value = ScreenTimeTracker.formatDurationCompact(goalSec),
+                    accent = true
+                )
+            }
+
+            Spacer(Modifier.height(14.dp))
+
+            // Goal Line Legend Tag
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Tap any day to inspect",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = onSurfaceVar
+                )
+                Text(
+                    text = "Goal line: ${ScreenTimeTracker.formatDurationCompact(goalSec)}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = SocialBlockColors.Accent,
+                    fontWeight = FontWeight.Medium
+                )
+            }
+
+            Spacer(Modifier.height(8.dp))
+
+            // Calendar-Aligned 14-Day Interactive Bar Chart (Oldest Left -> Today Right)
+            Canvas(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(132.dp)
+                    .pointerInput(barCount) {
+                        detectTapGestures { offset ->
+                            val idx = ((offset.x / size.width.coerceAtLeast(1)) * barCount)
+                                .toInt()
+                                .coerceIn(0, barCount - 1)
+                            if (idx != selectedDayIndex) {
+                                haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
+                                selectedDayIndex = idx
+                            }
+                        }
+                    }
+            ) {
+                val gap = 6.dp.toPx()
+                val barW = ((size.width - gap * (barCount - 1)) / barCount).coerceAtLeast(6f)
+                val bottomPad = 4.dp.toPx()
+                val usableH = (size.height - bottomPad).coerceAtLeast(16f)
+
+                // Subtle bottom baseline
+                drawLine(
+                    color = baselineColor,
+                    start = Offset(0f, size.height - 1f),
+                    end = Offset(size.width, size.height - 1f),
+                    strokeWidth = 1.dp.toPx()
+                )
+
+                // Dashed goal threshold line with headroom
+                val goalFrac = (goalSec.toFloat() / chartTopSec.toFloat()).coerceIn(0.08f, 0.92f)
+                val goalY = usableH * (1f - goalFrac)
+                drawLine(
+                    color = SocialBlockColors.Accent.copy(alpha = 0.65f),
+                    start = Offset(0f, goalY),
+                    end = Offset(size.width, goalY),
+                    strokeWidth = 1.25.dp.toPx(),
+                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 8f), 0f)
+                )
+
+                val minZeroH = 4.dp.toPx()
+                val minActiveH = 10.dp.toPx()
+
+                for (i in 0 until barCount) {
+                    val x = i * (barW + gap)
+                    val sec = days.getOrNull(i)?.totalSeconds ?: 0
+                    val isSelected = i == safeSelectedIdx
+                    val isOver = sec > goalSec
+                    val barH = if (sec <= 0) {
+                        minZeroH
+                    } else {
+                        ((sec.toFloat() / chartTopSec.toFloat()) * usableH).coerceIn(minActiveH, usableH)
+                    }
+                    val topY = usableH - barH
+                    val radius = CornerRadius(barW / 2f, barW / 2f)
+                    val barCol = when {
+                        isSelected && sec > 0 -> SocialBlockColors.Accent
+                        isSelected -> SocialBlockColors.Accent.copy(alpha = 0.45f)
+                        sec <= 0 -> emptyBarColor
+                        isOver -> overGoalBarColor
+                        else -> normalBarColor
+                    }
+
+                    drawRoundRect(
+                        color = barCol,
+                        topLeft = Offset(x, topY),
+                        size = Size(barW, barH),
+                        cornerRadius = radius
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(6.dp))
+
+            // Weekday initials aligned 1:1 under each of the 14 bars (Today on far right!)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                days.forEachIndexed { idx, day ->
+                    val letter = remember(day.dateKey, idx, barCount) {
+                        if (idx == barCount - 1) "T"
+                        else runCatching {
+                            LocalDate.parse(day.dateKey).dayOfWeek.name.first().toString()
+                        }.getOrDefault("·")
+                    }
+                    val isSel = idx == safeSelectedIdx
+                    Text(
+                        text = letter,
+                        modifier = Modifier.weight(1f),
+                        textAlign = TextAlign.Center,
+                        fontSize = 10.sp,
+                        fontWeight = if (isSel || idx == barCount - 1) FontWeight.Bold else FontWeight.Normal,
+                        color = if (isSel) SocialBlockColors.Accent else onSurfaceVar
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(16.dp))
+            HorizontalDivider(color = onSurface.copy(alpha = 0.08f))
+            Spacer(Modifier.height(14.dp))
+
+            // Today's Per-Platform Breakdown
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Today's App Breakdown",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold
+                )
+                if (!screenTime.usageAccessGranted) {
+                    GlassPillBadge(accent = true, onClick = onOpenUsageAccess) {
+                        Text(
+                            text = "Grant Usage Access",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = SocialBlockColors.Accent,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                } else {
+                    Text(
+                        text = ScreenTimeTracker.formatDurationCompact(screenTime.todayTotalSeconds) + " total",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = onSurfaceVar
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(10.dp))
+
+            if (screenTime.todayByPlatform.isEmpty()) {
+                Text(
+                    text = if (screenTime.usageAccessGranted) {
+                        "No social app activity logged today yet."
+                    } else {
+                        "Enable Usage Access above to track Instagram, Facebook, YouTube & other native apps."
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = onSurfaceVar
+                )
+            } else {
+                val topSec = screenTime.todayByPlatform.first().totalSeconds.coerceAtLeast(1)
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    screenTime.todayByPlatform.take(6).forEach { entry ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Image(
+                                painter = painterResource(
+                                    if (settings.useClassicIcons) entry.platform.classicIconRes
+                                    else entry.platform.paintedIconRes
+                                ),
+                                contentDescription = entry.platform.displayName,
+                                modifier = Modifier
+                                    .size(26.dp)
+                                    .clip(RoundedCornerShape(7.dp))
+                            )
+                            Spacer(Modifier.width(10.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        Text(
+                                            text = entry.platform.displayName,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            fontWeight = FontWeight.Medium
+                                        )
+                                        if (entry.webViewSeconds > 0) {
+                                            Text(
+                                                text = if (entry.nativeSeconds > 0) "App + Web" else "Web",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = onSurfaceVar
+                                            )
+                                        }
+                                    }
+                                    Text(
+                                        text = ScreenTimeTracker.formatDurationCompact(entry.totalSeconds),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = onSurface
+                                    )
+                                }
+                                Spacer(Modifier.height(4.dp))
+                                LiquidProgressBar(
+                                    progress = (entry.totalSeconds.toFloat() / topSec.toFloat()).coerceIn(0.06f, 1f),
+                                    height = 4.dp
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(16.dp))
+            HorizontalDivider(color = onSurface.copy(alpha = 0.08f))
+            Spacer(Modifier.height(14.dp))
+
+            // Interactive 24-Hour Activity Heatmap (Today vs 7-Day Toggle)
+            val activeHourMap = if (showWeekHeatmap) screenTime.weekHourlySeconds else screenTime.todayHourlySeconds
+            val activePeakHour = if (showWeekHeatmap) screenTime.peakWeekHour else screenTime.peakTodayHour
+            val activePeakSec = if (showWeekHeatmap) screenTime.peakWeekHourSeconds else screenTime.peakTodayHourSeconds
+            val maxHourSec = (activeHourMap.values.maxOrNull() ?: 1).coerceAtLeast(1)
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "24-Hour Activity Heatmap",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    GlassPillBadge(
+                        accent = !showWeekHeatmap,
+                        onClick = {
+                            manualWeekHeatmap = false
+                            selectedHour = null
+                        }
+                    ) {
+                        Text(
+                            text = "Today",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = if (!showWeekHeatmap) FontWeight.SemiBold else FontWeight.Normal,
+                            color = if (!showWeekHeatmap) SocialBlockColors.Accent else onSurfaceVar
+                        )
+                    }
+                    GlassPillBadge(
+                        accent = showWeekHeatmap,
+                        onClick = {
+                            manualWeekHeatmap = true
+                            selectedHour = null
+                        }
+                    ) {
+                        Text(
+                            text = "7 Days",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = if (showWeekHeatmap) FontWeight.SemiBold else FontWeight.Normal,
+                            color = if (showWeekHeatmap) SocialBlockColors.Accent else onSurfaceVar
+                        )
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(6.dp))
+
+            val heatmapSubtitle = when {
+                selectedHour != null -> {
+                    val h = selectedHour!!
+                    val sec = activeHourMap[h] ?: 0
+                    "${ScreenTimeTracker.formatHourRange(h)} • ${ScreenTimeTracker.formatDurationCompact(sec)}"
+                }
+                activePeakHour != null && activePeakSec > 0 -> {
+                    "Peak: ${ScreenTimeTracker.formatHourLabel(activePeakHour)} (${ScreenTimeTracker.formatDurationCompact(activePeakSec)}) • Tap any block"
+                }
+                else -> "No hourly activity recorded in this window yet"
+            }
+            Text(
+                text = heatmapSubtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = if (selectedHour != null) SocialBlockColors.Accent else onSurfaceVar,
+                fontWeight = if (selectedHour != null) FontWeight.Medium else FontWeight.Normal
+            )
+
+            Spacer(Modifier.height(8.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                for (h in 0..23) {
+                    val sec = activeHourMap[h] ?: 0
+                    val isSel = selectedHour == h
+                    val cellColor = if (sec <= 0) {
+                        onSurface.copy(alpha = 0.08f)
+                    } else {
+                        val intensity = (0.30f + 0.70f * (sec.toFloat() / maxHourSec.toFloat())).coerceIn(0.30f, 1f)
+                        SocialBlockColors.Accent.copy(alpha = intensity)
+                    }
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(24.dp)
+                            .clip(RoundedCornerShape(5.dp))
+                            .background(cellColor)
+                            .then(
+                                if (isSel) Modifier.border(1.25.dp, onSurface, RoundedCornerShape(5.dp))
+                                else Modifier
+                            )
+                            .clickable(
+                                interactionSource = null,
+                                indication = null,
+                                onClick = {
+                                    haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
+                                    selectedHour = if (selectedHour == h) null else h
+                                }
+                            )
+                    )
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(top = 5.dp),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text("12a", style = MaterialTheme.typography.labelSmall, color = onSurfaceVar)
+                Text("6a", style = MaterialTheme.typography.labelSmall, color = onSurfaceVar)
+                Text("12p", style = MaterialTheme.typography.labelSmall, color = onSurfaceVar)
+                Text("6p", style = MaterialTheme.typography.labelSmall, color = onSurfaceVar)
+                Text("11p", style = MaterialTheme.typography.labelSmall, color = onSurfaceVar)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ScreenTimeStatMini(
+    modifier: Modifier = Modifier,
+    label: String,
+    value: String,
+    accent: Boolean
+) {
+    LiquidGlassSubCard(
+        modifier = modifier,
+        cornerRadius = 16.dp,
+        selected = accent
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 10.dp)
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = value,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = if (accent) SocialBlockColors.Accent else MaterialTheme.colorScheme.onSurface,
+                maxLines = 1
+            )
+        }
+    }
+}
+
+@Composable
+private fun ServiceHealthCard(
+    health: ServiceHealthSnapshot,
+    onRefresh: () -> Unit,
+    onSelectPermission: (ShieldPermissionItem) -> Unit
+) {
+    val allItems = ShieldPermissionItem.entries
+    val grantedCount = allItems.count { it.isGranted(health) }
+    LiquidGlassCard(
+        modifier = Modifier.fillMaxWidth(),
+        cornerRadius = 26.dp
+    ) {
+        Column(
+            modifier = Modifier.padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                    Text("Shield Permissions & Health", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        "$grantedCount/${allItems.size} active • Tap any item for step-by-step guide",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                LiquidButton(
+                    onClick = onRefresh,
+                    style = LiquidButtonStyle.SubtleGlass,
+                    height = 36.dp,
+                    contentPadding = PaddingValues(horizontal = 12.dp)
+                ) {
+                    Text("Refresh", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+                }
+            }
+            LiquidProgressBar(
+                progress = grantedCount.toFloat() / allItems.size.toFloat(),
+                height = 6.dp
+            )
+            allItems.forEach { item ->
+                GuidedPermissionCard(
+                    item = item,
+                    granted = item.isGranted(health),
+                    onClick = { onSelectPermission(item) }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun AboutAndDeveloperCard(
+    autoCheckUpdates: Boolean,
+    isKidMode: Boolean,
+    onToggleAutoCheck: (Boolean) -> Unit
+) {
+    val context = LocalContext.current
+    val updateState by PlayStoreUpdateChecker.state.collectAsState()
+    val updateLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartIntentSenderForResult()
+    ) { _ ->
+        PlayStoreUpdateChecker.checkForUpdates(context, isManual = false)
+    }
+
+    val openUrl: (String) -> Unit = remember(context) {
+        { url ->
+            runCatching {
+                context.startActivity(
+                    Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                )
+            }
+        }
+    }
+
+    val openEmail: (String) -> Unit = remember(context) {
+        { address ->
+            runCatching {
+                context.startActivity(
+                    Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:$address"))
+                        .putExtra(Intent.EXTRA_SUBJECT, "SocialBlock v${BuildConfig.VERSION_NAME} Feedback")
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                )
+            }
+        }
+    }
+
+    val onSurface = MaterialTheme.colorScheme.onSurface
+    val onSurfaceVar = MaterialTheme.colorScheme.onSurfaceVariant
+
+    LiquidGlassCard(
+        modifier = Modifier.fillMaxWidth(),
+        cornerRadius = 26.dp
+    ) {
+        Column(modifier = Modifier.padding(18.dp)) {
+            // Header + Version Pill
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
+                    Text(
+                        text = "About & Developer",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        text = "Version ${BuildConfig.VERSION_NAME} (Build ${BuildConfig.VERSION_CODE})",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = onSurfaceVar
+                    )
+                }
+                GlassPillBadge(accent = true) {
+                    Text(
+                        text = "v${BuildConfig.VERSION_NAME}",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = SocialBlockColors.Accent,
+                        maxLines = 1
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(14.dp))
+
+            // Play Store Auto-Update Checker Sub-Card
+            LiquidGlassSubCard(
+                modifier = Modifier.fillMaxWidth(),
+                cornerRadius = 18.dp,
+                selected = updateState is PlayUpdateState.UpdateAvailable || updateState is PlayUpdateState.ReadyToInstall
+            ) {
+                Column(modifier = Modifier.padding(14.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(36.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    if (updateState is PlayUpdateState.UpdateAvailable || updateState is PlayUpdateState.ReadyToInstall) {
+                                        SocialBlockColors.Accent.copy(alpha = 0.16f)
+                                    } else {
+                                        onSurface.copy(alpha = 0.08f)
+                                    }
+                                ),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (updateState is PlayUpdateState.Checking) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(18.dp),
+                                    strokeWidth = 2.dp,
+                                    color = SocialBlockColors.Accent
+                                )
+                            } else {
+                                Icon(
+                                    imageVector = Icons.Rounded.SystemUpdate,
+                                    contentDescription = null,
+                                    tint = if (updateState is PlayUpdateState.UpdateAvailable || updateState is PlayUpdateState.ReadyToInstall) {
+                                        SocialBlockColors.Accent
+                                    } else {
+                                        onSurface
+                                    },
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Play Store Updates",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            val statusText = when (val st = updateState) {
+                                PlayUpdateState.Idle -> "Check Google Play for the latest release"
+                                PlayUpdateState.Checking -> "Checking Google Play Store..."
+                                is PlayUpdateState.UpToDate -> "You're up to date (v${BuildConfig.VERSION_NAME})"
+                                is PlayUpdateState.UpdateAvailable -> "New update available (Build ${st.availableVersionCode})"
+                                is PlayUpdateState.Downloading -> {
+                                    val pct = ((st.bytesDownloaded * 100L) / st.totalBytes.coerceAtLeast(1L)).coerceIn(0L, 100L)
+                                    "Downloading update... $pct%"
+                                }
+                                PlayUpdateState.ReadyToInstall -> "Update downloaded — tap to restart & install"
+                                is PlayUpdateState.StoreUnavailable -> st.message
+                            }
+                            Text(
+                                text = statusText,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (updateState is PlayUpdateState.UpdateAvailable || updateState is PlayUpdateState.ReadyToInstall) {
+                                    SocialBlockColors.Accent
+                                } else {
+                                    onSurfaceVar
+                                }
+                            )
+                        }
+                    }
+
+                    Spacer(Modifier.height(12.dp))
+
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        val isActionableUpdate = updateState is PlayUpdateState.UpdateAvailable ||
+                            updateState is PlayUpdateState.ReadyToInstall
+                        LiquidButton(
+                            onClick = {
+                                when (updateState) {
+                                    is PlayUpdateState.UpdateAvailable -> {
+                                        PlayStoreUpdateChecker.launchUpdateFlow(context, updateLauncher)
+                                    }
+                                    PlayUpdateState.ReadyToInstall -> {
+                                        PlayStoreUpdateChecker.completeFlexibleUpdate(context)
+                                    }
+                                    else -> {
+                                        PlayStoreUpdateChecker.checkForUpdates(context, isManual = true)
+                                    }
+                                }
+                            },
+                            enabled = updateState !is PlayUpdateState.Checking && updateState !is PlayUpdateState.Downloading,
+                            style = if (isActionableUpdate) LiquidButtonStyle.Accent else LiquidButtonStyle.SecondaryGlass,
+                            height = 42.dp,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text(
+                                text = when (updateState) {
+                                    is PlayUpdateState.UpdateAvailable -> "Update Now"
+                                    PlayUpdateState.ReadyToInstall -> "Restart & Install"
+                                    PlayUpdateState.Checking -> "Checking..."
+                                    is PlayUpdateState.Downloading -> "Downloading..."
+                                    else -> "Check for Updates"
+                                },
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1
+                            )
+                        }
+                        LiquidButton(
+                            onClick = { PlayStoreUpdateChecker.openPlayStoreListing(context) },
+                            style = LiquidButtonStyle.SubtleGlass,
+                            height = 42.dp,
+                            contentPadding = PaddingValues(horizontal = 14.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Shop,
+                                contentDescription = "Open Play Store",
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Text(
+                                text = "Play Store",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Medium,
+                                maxLines = 1
+                            )
+                        }
+                    }
+
+                    if (!isKidMode) {
+                        Spacer(Modifier.height(12.dp))
+                        HorizontalDivider(color = onSurface.copy(alpha = 0.08f))
+                        Spacer(Modifier.height(10.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                                Text("Auto-Check Updates", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+                                Text(
+                                    "Check Play Store automatically on launch",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = onSurfaceVar
+                                )
+                            }
+                            LiquidToggle(
+                                checked = autoCheckUpdates,
+                                onCheckedChange = onToggleAutoCheck
+                            )
+                        }
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(16.dp))
+            HorizontalDivider(color = onSurface.copy(alpha = 0.08f))
+            Spacer(Modifier.height(14.dp))
+
+            // Built & Designed By Section
+            Text(
+                text = "BUILT & DESIGNED BY",
+                style = MaterialTheme.typography.labelSmall,
+                color = onSurfaceVar,
+                letterSpacing = 1.sp
+            )
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = "NeosparkX",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold
+            )
+            Text(
+                text = "Engineered & designed by Sheikh Azwad Abrar Nabil (Abrar) • 100% on-device privacy",
+                style = MaterialTheme.typography.bodySmall,
+                color = onSurfaceVar
+            )
+
+            Spacer(Modifier.height(12.dp))
+
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                DeveloperInfoRow(
+                    icon = Icons.Rounded.Language,
+                    label = "Website",
+                    value = "neosparkx.com",
+                    onClick = { openUrl("https://neosparkx.com") }
+                )
+                DeveloperInfoRow(
+                    icon = Icons.Rounded.Email,
+                    label = "Contact",
+                    value = "abrar@neosparkx.com",
+                    onClick = { openEmail("abrar@neosparkx.com") }
+                )
+                DeveloperInfoRow(
+                    icon = Icons.Rounded.Code,
+                    label = "GitHub",
+                    value = "github.com/nabil24024004/Social-Block",
+                    onClick = { openUrl("https://github.com/nabil24024004/Social-Block") }
+                )
+            }
+
+            Spacer(Modifier.height(14.dp))
+            Text(
+                text = "SocialBlock v${BuildConfig.VERSION_NAME} • Build ${BuildConfig.VERSION_CODE} • Built by NeosparkX",
+                style = MaterialTheme.typography.labelSmall,
+                color = onSurfaceVar,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+    }
+}
+
+@Composable
+private fun DeveloperInfoRow(
+    icon: ImageVector,
+    label: String,
+    value: String,
+    onClick: () -> Unit
+) {
+    LiquidGlassSubCard(
+        modifier = Modifier.fillMaxWidth(),
+        cornerRadius = 16.dp,
+        onClick = onClick
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(34.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.size(17.dp)
+                )
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    text = value,
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = FontWeight.Medium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Icon(
+                imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
+                contentDescription = "Open $label",
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(16.dp)
+            )
+        }
+    }
+}
