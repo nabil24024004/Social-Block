@@ -1,6 +1,7 @@
 package com.neosparkx.socialblock.blocker
 
 import android.content.Intent
+import android.content.res.Configuration
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -82,9 +83,16 @@ import kotlin.random.Random
 
 class BlockedAppActivity : ComponentActivity() {
 
+    private var blockedPkgState = mutableStateOf("")
+    private var reasonState = mutableStateOf(REASON_FOCUS)
+    private var hardModeState = mutableStateOf(true)
+    private var platformKeyState = mutableStateOf("")
+    private var remainingMinutesState = mutableIntStateOf(0)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        applyIntentExtras(intent)
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
@@ -92,17 +100,17 @@ class BlockedAppActivity : ComponentActivity() {
             }
         })
 
-        val blockedPkg = intent.getStringExtra(EXTRA_PACKAGE).orEmpty()
-        val reason = intent.getStringExtra(EXTRA_REASON) ?: REASON_FOCUS
-        val hardMode = intent.getBooleanExtra(EXTRA_HARD_MODE, false)
-        val platformKey = intent.getStringExtra(EXTRA_PLATFORM_KEY).orEmpty()
-        val remainingMinutes = intent.getIntExtra(EXTRA_REMAINING_MINUTES, 0)
-        val platform = Platform.fromKey(platformKey) ?: Platform.fromPackage(blockedPkg)
-
         val app = if (SocialBlockApplication.isInitialized()) SocialBlockApplication.instance else null
         val settings = app?.settingsStore?.current
 
         setContent {
+            val blockedPkg by blockedPkgState
+            val reason by reasonState
+            val hardMode by hardModeState
+            val platformKey by platformKeyState
+            val remainingMinutes by remainingMinutesState
+            val platform = Platform.fromKey(platformKey) ?: Platform.fromPackage(blockedPkg)
+
             SocialBlockTheme(themeMode = ThemeMode.DARK) {
                 val view = LocalView.current
                 SideEffect {
@@ -127,7 +135,7 @@ class BlockedAppActivity : ComponentActivity() {
                             MainActivity::class.java
                         ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
                         startActivity(deep)
-                        finish()
+                        finishAndRemoveTask()
                     },
                     onReturnHome = { returnToLauncher() },
                     onVerifyPin = { pin ->
@@ -140,11 +148,45 @@ class BlockedAppActivity : ComponentActivity() {
                             launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                             startActivity(launch)
                         }
-                        finish()
+                        finishAndRemoveTask()
                     }
                 )
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        applyIntentExtras(intent)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // If an OEM (e.g. Samsung Labs "Multi window for all apps") forced BlockedAppActivity into
+        // split screen or pop-up view, immediately collapse multi-window and relaunch fullscreen.
+        if (isInMultiWindowMode) {
+            AppBlockerService.requestCollapseMultiWindow()
+            finishAndRemoveTask()
+        }
+    }
+
+    override fun onMultiWindowModeChanged(isInMultiWindowMode: Boolean, newConfig: Configuration) {
+        super.onMultiWindowModeChanged(isInMultiWindowMode, newConfig)
+        if (isInMultiWindowMode) {
+            AppBlockerService.requestCollapseMultiWindow()
+            finishAndRemoveTask()
+        }
+    }
+
+    private fun applyIntentExtras(src: Intent?) {
+        if (src == null) return
+        blockedPkgState.value = src.getStringExtra(EXTRA_PACKAGE).orEmpty()
+        reasonState.value = src.getStringExtra(EXTRA_REASON) ?: REASON_FOCUS
+        // Strict Lock (Hard Mode Challenge) is always enforced and cannot be disabled.
+        hardModeState.value = true
+        platformKeyState.value = src.getStringExtra(EXTRA_PLATFORM_KEY).orEmpty()
+        remainingMinutesState.intValue = src.getIntExtra(EXTRA_REMAINING_MINUTES, 0)
     }
 
     private fun returnToLauncher() {
@@ -153,7 +195,7 @@ class BlockedAppActivity : ComponentActivity() {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK
         }
         runCatching { startActivity(home) }
-        finish()
+        finishAndRemoveTask()
     }
 
     companion object {
@@ -168,6 +210,9 @@ class BlockedAppActivity : ComponentActivity() {
         const val REASON_FOCUS = "focus"
         const val REASON_BLOCK_BOX = "block_box"
         const val REASON_DAILY_LIMIT = "daily_limit"
+        const val REASON_SESSION_LIMIT = "session_limit"
+        const val REASON_COOLDOWN = "cooldown"
+        const val REASON_OPEN_LIMIT = "open_limit"
         const val REASON_NATIVE_BLOCKED = "native_blocked"
         const val REASON_KID_MODE = "kid_mode"
     }
@@ -207,9 +252,28 @@ private fun BlockedOverlayScreen(
             "Strict shield is protecting your attention right now."
         )
         BlockedAppActivity.REASON_DAILY_LIMIT -> Triple(
-            "DAILY GOAL REACHED",
+            "DAILY TIMER REACHED",
             "You hit today's limit.",
-            "Step back or open the distraction-free web version inside SocialBlock."
+            "Step back for today, or open the distraction-free web version inside SocialBlock."
+        )
+        BlockedAppActivity.REASON_SESSION_LIMIT -> Triple(
+            "SESSION LIMIT",
+            "Time for a quick breather.",
+            "You reached your continuous session limit for this app to prevent endless binge-scrolling."
+        )
+        BlockedAppActivity.REASON_COOLDOWN -> Triple(
+            "COOLDOWN BREAK",
+            "Cooling down.",
+            if (remainingMinutes > 0) {
+                "This app is resting in its mandatory cooldown break ($remainingMinutes min left)."
+            } else {
+                "This app is resting in its mandatory cooldown break before you reopen it."
+            }
+        )
+        BlockedAppActivity.REASON_OPEN_LIMIT -> Triple(
+            "DAILY OPENS REACHED",
+            "Launch limit reached.",
+            "You've opened this app the maximum number of times allowed today."
         )
         BlockedAppActivity.REASON_KID_MODE -> Triple(
             "FAMILY SHIELD",
@@ -369,7 +433,8 @@ private fun BlockedOverlayScreen(
                 }
 
                 if (blockedPackage.isNotEmpty()) {
-                    val requiresChallenge = hardMode || reason == BlockedAppActivity.REASON_KID_MODE
+                    // Strict Lock (Hard Mode Challenge) is always enforced and cannot be bypassed.
+                    val requiresChallenge = true
                     val challengeLabel = if (reason == BlockedAppActivity.REASON_KID_MODE) {
                         "Parental PIN"
                     } else {

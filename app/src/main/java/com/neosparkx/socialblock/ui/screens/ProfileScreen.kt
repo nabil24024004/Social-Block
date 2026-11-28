@@ -96,6 +96,8 @@ import com.neosparkx.socialblock.model.AwardProgress
 import com.neosparkx.socialblock.model.ThemeMode
 import com.neosparkx.socialblock.ui.adaptive.AdaptiveTwoPaneSection
 import com.neosparkx.socialblock.ui.adaptive.LocalAdaptiveWindowInfo
+import com.neosparkx.socialblock.ui.components.DeviceSetupGuideProvider
+import com.neosparkx.socialblock.ui.components.DeviceSetupGuideSheet
 import com.neosparkx.socialblock.ui.components.GuidedPermissionCard
 import com.neosparkx.socialblock.ui.components.PermissionGuideSheet
 import com.neosparkx.socialblock.ui.components.ShieldPermissionItem
@@ -141,6 +143,7 @@ fun ProfileScreen(
     val scope = rememberCoroutineScope()
     var health by remember { mutableStateOf(ServiceHealthChecker.cachedSnapshot ?: ServiceHealthSnapshot.Empty) }
     var activeGuideItem by remember { mutableStateOf<ShieldPermissionItem?>(null) }
+    var showAndroid12Guide by remember { mutableStateOf(false) }
     val evaluatedAwards = remember(awardProgress) { AwardEvaluator.evaluateAll(awardProgress) }
     val unlockedCount = evaluatedAwards.count { it.unlocked }
     val isKid = settings.accountMode == AccountMode.KID
@@ -326,7 +329,8 @@ fun ProfileScreen(
                                     health = withContext(Dispatchers.IO) { ServiceHealthChecker.inspect(context) }
                                 }
                             },
-                            onSelectPermission = { activeGuideItem = it }
+                            onSelectPermission = { activeGuideItem = it },
+                            onOpenAndroid12Guide = { showAndroid12Guide = true }
                         )
 
                         // Preferences Card (Daily Goal, Theme, Locale, Family Mode, Replay Onboarding)
@@ -451,6 +455,13 @@ fun ProfileScreen(
             granted = item.isGranted(health),
             context = context,
             onDismiss = { activeGuideItem = null }
+        )
+    }
+
+    if (showAndroid12Guide) {
+        DeviceSetupGuideSheet(
+            context = context,
+            onDismiss = { showAndroid12Guide = false }
         )
     }
 }
@@ -947,7 +958,8 @@ private fun ScreenTimeStatMini(
 private fun ServiceHealthCard(
     health: ServiceHealthSnapshot,
     onRefresh: () -> Unit,
-    onSelectPermission: (ShieldPermissionItem) -> Unit
+    onSelectPermission: (ShieldPermissionItem) -> Unit,
+    onOpenAndroid12Guide: () -> Unit
 ) {
     val allItems = ShieldPermissionItem.entries
     val grantedCount = allItems.count { it.isGranted(health) }
@@ -967,7 +979,7 @@ private fun ServiceHealthCard(
                 Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                     Text("Shield Permissions & Health", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                     Text(
-                        "$grantedCount/${allItems.size} active • Tap any item for step-by-step guide",
+                        "$grantedCount/${allItems.size} active • ${ServiceHealthChecker.androidVersionLabel()}",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -990,6 +1002,18 @@ private fun ServiceHealthCard(
                     item = item,
                     granted = item.isGranted(health),
                     onClick = { onSelectPermission(item) }
+                )
+            }
+            LiquidButton(
+                onClick = onOpenAndroid12Guide,
+                style = LiquidButtonStyle.SecondaryGlass,
+                height = 44.dp,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = DeviceSetupGuideProvider.buttonLabel(),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Medium
                 )
             }
         }
@@ -1171,7 +1195,7 @@ private fun AboutAndDeveloperCard(
                         fontWeight = FontWeight.SemiBold
                     )
                     Text(
-                        text = "Version ${BuildConfig.VERSION_NAME} (Build ${BuildConfig.VERSION_CODE})",
+                        text = "Version ${BuildConfig.VERSION_NAME} (Build ${BuildConfig.VERSION_CODE}) • Android 12+",
                         style = MaterialTheme.typography.bodySmall,
                         color = onSurfaceVar
                     )

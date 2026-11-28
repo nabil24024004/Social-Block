@@ -52,7 +52,9 @@ import com.neosparkx.socialblock.model.Platform
 import com.neosparkx.socialblock.ui.adaptive.LocalAdaptiveWindowInfo
 import com.neosparkx.socialblock.ui.components.ParentalPinSetupDialog
 import com.neosparkx.socialblock.ui.components.ParentalPinVerifyDialog
+import com.neosparkx.socialblock.ui.components.PendingStrictDisableAction
 import com.neosparkx.socialblock.ui.components.RuleToggleRow
+import com.neosparkx.socialblock.ui.components.StrictDisableChallengeDialog
 import com.neosparkx.socialblock.ui.glass.GlassPillBadge
 import com.neosparkx.socialblock.ui.glass.LiquidButton
 import com.neosparkx.socialblock.ui.glass.LiquidButtonStyle
@@ -78,6 +80,7 @@ fun FamilyScreen(
     var showPinSetup by remember { mutableStateOf(false) }
     var showPinVerify by remember { mutableStateOf(false) }
     var showAddKidDialog by remember { mutableStateOf(false) }
+    var pendingStrictAction by remember { mutableStateOf<PendingStrictDisableAction?>(null) }
 
     val adaptive = LocalAdaptiveWindowInfo.current
     LazyColumn(
@@ -338,26 +341,36 @@ fun FamilyScreen(
                         Text("Enforced Kid Safeguards", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                         Spacer(Modifier.height(10.dp))
                         RuleToggleRow(
-                            title = "Strict Sleep Lock",
-                            subtitle = "Require Parental PIN to unlock during bedtime hours",
-                            checked = settings.sleepStrictMode
-                        ) { v -> onUpdateSettings { it.copy(sleepStrictMode = v) } }
-                        RuleToggleRow(
-                            title = "Force PIN for Hardcore Mode",
+                            title = "Force PIN for Hard Mode",
                             subtitle = "Use Parental PIN instead of Math/Hold for override challenges",
-                            checked = settings.hardcoreMode && settings.hardcoreChallengeType == HardcoreChallengeType.PIN
+                            checked = settings.hardcoreChallengeType == HardcoreChallengeType.PIN
                         ) { v ->
-                            onUpdateSettings {
-                                it.copy(
-                                    hardcoreMode = v,
-                                    hardcoreChallengeType = if (v) HardcoreChallengeType.PIN else it.hardcoreChallengeType
-                                )
+                            val nextType = if (v) HardcoreChallengeType.PIN else HardcoreChallengeType.MATH
+                            if (nextType != settings.hardcoreChallengeType) {
+                                pendingStrictAction = PendingStrictDisableAction(
+                                    title = "Change Hard Mode Challenge",
+                                    description = "Changing Hard Mode unlock friction to ${nextType.title} requires a 5-minute wait and 10 math problems."
+                                ) {
+                                    onUpdateSettings {
+                                        it.copy(
+                                            hardcoreMode = true,
+                                            hardcoreChallengeType = nextType
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
                 }
             }
         }
+    }
+
+    pendingStrictAction?.let { action ->
+        StrictDisableChallengeDialog(
+            action = action,
+            onDismiss = { pendingStrictAction = null }
+        )
     }
 
     if (showPinSetup) {

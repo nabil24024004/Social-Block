@@ -11,4 +11,7 @@
     <string name="widget_desc_tiktok">Accesso rapido a TikTok</string>
     <string name="widget_desc_twitter">Accesso rapido a X</string>
     <string name="widget_desc_youtube">Accesso rapido a YouTube</string>
+    <string name="widget_desc_screen_time">Monitora il tempo schermo social di oggi, i progressi e le app più usate</string>
+    <string name="widget_desc_focus_timer">Avvia sessioni Focus con un tocco e segui il conto alla rovescia in tempo reale</string>
+    <string name="widget_desc_digital_wellbeing">Riepilogo Benessere digitale: tempo schermo, scudo Focus, blocchi di oggi e blocco sonno</string>
 </resources>

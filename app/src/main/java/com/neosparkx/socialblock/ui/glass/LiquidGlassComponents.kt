@@ -4,9 +4,11 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.EaseOut
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -198,6 +200,7 @@ object GlassSurfaceTokens {
  * live GPU backdrop refraction (`vibrancy`, `blur(8.dp)`, `lens(8.dp, 16.dp)`), specular edge
  * highlight, zero drop shadow at rest, and optional jelly press + touch bloom + single-tick haptic.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun LiquidGlassCard(
     modifier: Modifier = Modifier,
@@ -209,12 +212,13 @@ fun LiquidGlassCard(
     surfaceColor: Color = Color.Unspecified,
     contentColor: Color = MaterialTheme.colorScheme.onSurface,
     onClick: (() -> Unit)? = null,
+    onLongClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val palette = LocalSocialBlockPalette.current
     val isDark = palette.isDark
     val haptics = LocalHapticFeedback.current
-    val interactive = onClick != null
+    val interactive = onClick != null || onLongClick != null
     val highlightState = if (interactive) {
         val scope = rememberCoroutineScope()
         remember(scope) { InteractiveHighlight(animationScope = scope, consumeDrag = false) }
@@ -271,16 +275,33 @@ fun LiquidGlassCard(
         }
         .border(if (accentRim) 1.dp else 0.75.dp, borderBrush, shape)
 
-    val clickModifier = if (onClick != null && highlightState != null) {
-        Modifier
-            .clickable(
+    val clickModifier = if ((onClick != null || onLongClick != null) && highlightState != null) {
+        val baseClick = if (onLongClick != null) {
+            Modifier.combinedClickable(
+                interactionSource = null,
+                indication = null,
+                onClick = {
+                    if (onClick != null) {
+                        haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
+                        onClick()
+                    }
+                },
+                onLongClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    onLongClick()
+                }
+            )
+        } else {
+            Modifier.clickable(
                 interactionSource = null,
                 indication = null,
                 onClick = {
                     haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
-                    onClick()
+                    onClick?.invoke()
                 }
             )
+        }
+        baseClick
             .then(highlightState.modifier)
             .then(highlightState.gestureModifier)
     } else {
@@ -609,7 +630,7 @@ fun LiquidToggle(
     LaunchedEffect(checked, isDragging) {
         if (!isDragging) {
             val target = if (checked) 1f else 0f
-            if (abs(target - dampedDrag.targetValue) > 0.01f) {
+            if (abs(target - dampedDrag.value) > 0.01f || abs(target - dampedDrag.targetValue) > 0.01f) {
                 dampedDrag.animateToValue(target)
             }
         }
@@ -646,17 +667,17 @@ fun LiquidToggle(
                         val f = (x / widthPx).fastCoerceIn(0f, 1f)
                         val resolved = if (isLtr) f >= 0.5f else (1f - f) >= 0.5f
                         dampedDrag.release()
-                        dampedDrag.animateToValue(if (resolved) 1f else 0f)
                         if (resolved != currentChecked) {
                             haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
                             currentOnCheckedChange(resolved)
+                        } else {
+                            dampedDrag.animateToValue(if (currentChecked) 1f else 0f)
                         }
                     },
                     onTap = {
                         isDragging = false
                         val next = !currentChecked
                         dampedDrag.release()
-                        dampedDrag.animateToValue(if (next) 1f else 0f)
                         haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
                         currentOnCheckedChange(next)
                     },
@@ -666,7 +687,8 @@ fun LiquidToggle(
                         dampedDrag.animateToValue(if (currentChecked) 1f else 0f)
                     }
                 )
-            },
+            }
+            .padding(vertical = 6.dp),
         contentAlignment = Alignment.CenterStart
     ) {
         // Track pill
@@ -1288,7 +1310,9 @@ fun LiquidBottomTabs(
                         effects = {
                             vibrancy()
                             blur(6.dp.toPx())
-                            lens(12.dp.toPx(), 16.dp.toPx(), depthEffect = false)
+                            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+                                lens(12.dp.toPx(), 16.dp.toPx(), depthEffect = false)
+                            }
                         },
                         highlight = { barHighlight },
                         shadow = null,

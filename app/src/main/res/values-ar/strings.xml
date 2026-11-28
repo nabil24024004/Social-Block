@@ -11,4 +11,7 @@
     <string name="widget_desc_tiktok">وصول سريع إلى TikTok</string>
     <string name="widget_desc_twitter">وصول سريع إلى X</string>
     <string name="widget_desc_youtube">وصول سريع إلى YouTube</string>
+    <string name="widget_desc_screen_time">تابع وقت الشاشة الاجتماعي اليومي وتقدم الهدف وأكثر التطبيقات استخداماً</string>
+    <string name="widget_desc_focus_timer">ابدأ جلسات التركيز بنقرة واحدة وتابع العد التنازلي المباشر</string>
+    <string name="widget_desc_digital_wellbeing">ملخص الرفاهية الرقمية: وقت الشاشة ودرع التركيز والحظر اليومي وقفل النوم</string>
 </resources>

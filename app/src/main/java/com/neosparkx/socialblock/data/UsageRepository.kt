@@ -104,6 +104,18 @@ class UsageRepository(
         return dao.getHourlyHeatmapForDate(todayKey())
     }
 
+    suspend fun getTodayBlocks(): Int {
+        return dao.getDailyBlocks(todayKey())
+    }
+
+    suspend fun getTodayFocusMinutes(): Int {
+        return dao.getTodayFocusMinutes(todayKey())
+    }
+
+    suspend fun getCompletedFocusMinutes(): Int {
+        return dao.getCompletedFocusMinutes()
+    }
+
     suspend fun recordFocusSession(
         presetId: String,
         durationMinutes: Int,

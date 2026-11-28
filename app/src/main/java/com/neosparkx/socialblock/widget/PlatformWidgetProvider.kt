@@ -130,7 +130,10 @@ fun refreshAllSocialBlockWidgets(context: Context) {
         TwitterWidgetProvider::class.java,
         FacebookWidgetProvider::class.java,
         LinkedInWidgetProvider::class.java,
-        QuickLaunchWidgetProvider::class.java
+        QuickLaunchWidgetProvider::class.java,
+        ScreenTimeWidgetProvider::class.java,
+        FocusTimerWidgetProvider::class.java,
+        DigitalWellbeingWidgetProvider::class.java
     )
     providers.forEach { cls ->
         val ids = mgr.getAppWidgetIds(ComponentName(context, cls))

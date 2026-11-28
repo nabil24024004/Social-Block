@@ -6,6 +6,9 @@ import android.view.WindowManager
 import android.webkit.CookieManager
 import android.webkit.WebView
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -21,10 +24,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Forum
+import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.SwitchAccount
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -33,7 +40,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -50,6 +56,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.neosparkx.socialblock.R
@@ -57,18 +64,25 @@ import com.neosparkx.socialblock.SocialBlockApplication
 import com.neosparkx.socialblock.data.AppSettingsState
 import com.neosparkx.socialblock.model.Platform
 import com.neosparkx.socialblock.ui.glass.GlassPillBadge
+import com.neosparkx.socialblock.ui.glass.LiquidButton
+import com.neosparkx.socialblock.ui.glass.LiquidButtonStyle
+import com.neosparkx.socialblock.ui.glass.LiquidGlassCard
 import com.neosparkx.socialblock.ui.glass.LiquidGlassSubCard
 import com.neosparkx.socialblock.ui.theme.SocialBlockColors
 import kotlinx.coroutines.delay
 
-private enum class IgNavTab { HOME, SEARCH, DM, PROFILE }
+private enum class IgNavTab { HOME, SEARCH, PROFILE }
 
 /**
- * Specialized Instagram sanitized container with:
- * - Native bottom nav bar using exact reconstructed `ig_nav_*` vectors (respecting DMs-only & Block Explore)
- * - Session Banner Counter pill (posts viewed / ads hidden / suggested filtered)
- * - Up to 10 isolated Instagram account cookie slots
- * - Native Comments modal sheet trigger
+ * Specialized distraction-free Instagram container with:
+ * - Focused bottom navigation bar stripped of Reels & Create tabs (Home, Search [Search Mode],
+ *   Profile — or hidden completely when `igHideBottomNav` is enabled), preserving Home feed,
+ *   Notifications, Stories, and Direct Messages access.
+ * - DM Scroll-Lock: allows viewing a single Reel or post opened from a DM chat while showing a
+ *   floating "Back to chat" pill, and intercepts any swipe/scroll past it with a "Returning to chat"
+ *   overlay that automatically returns the user to the conversation.
+ * - Strict "You're all caught up" anti-endless-scroll snap-back wall in the Home feed.
+ * - Session Banner Counter pill & up to 10 isolated Instagram account cookie slots.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -85,7 +99,7 @@ fun InstagramWebViewContainer(
     val rules = settings.webRules
 
     var progress by remember { mutableIntStateOf(0) }
-    var activeTab by remember { mutableStateOf(if (rules.igDmsOnly) IgNavTab.DM else IgNavTab.HOME) }
+    var activeTab by remember { mutableStateOf(IgNavTab.HOME) }
     var webViewRef by remember { mutableStateOf<WebView?>(null) }
     var keepScreenOn by remember { mutableStateOf(false) }
 
@@ -96,17 +110,45 @@ fun InstagramWebViewContainer(
     var showAccountSwitcher by remember { mutableStateOf(false) }
     var commentsPayload by remember { mutableStateOf<String?>(null) }
 
+    // DM Scroll-Lock overlay & floating "Back to chat" control state
+    var dmSharedChatUrl by remember { mutableStateOf<String?>(null) }
+    var returningToChatUrl by remember { mutableStateOf<String?>(null) }
+
     val activeSlot = settings.igAccountSlots.firstOrNull { it.slotIndex == settings.activeIgSlotIndex }
         ?: settings.igAccountSlots.first()
 
-    // Live-apply Instagram rules whenever toggled in PlatformRulesSheet
-    LaunchedEffect(settings.webRules, settings.webViewDarkMode, webViewRef) {
-        val wv = webViewRef ?: return@LaunchedEffect
-        val js = JsScriptAssembler.buildPageFinishedScript(context, Platform.INSTAGRAM, settings)
-        wv.evaluateJavascript(js, null)
+    val returnNowToChat: (String) -> Unit = { targetUrl ->
+        val safeTarget = targetUrl.ifBlank { "https://www.instagram.com/direct/inbox/" }
+        returningToChatUrl = null
+        dmSharedChatUrl = null
+        webViewRef?.loadUrl(safeTarget)
     }
 
-    // Foreground-aware usage heartbeat (5s ticks + short-session flush)
+    // Automatically return to chat ~850ms after DM Scroll-Lock intercepts a swipe past a shared item
+    LaunchedEffect(returningToChatUrl) {
+        val target = returningToChatUrl ?: return@LaunchedEffect
+        delay(850L)
+        if (returningToChatUrl == target) {
+            returnNowToChat(target)
+        }
+    }
+
+    // Live-apply Instagram rules whenever toggled in PlatformRulesSheet (only once Instagram has loaded)
+    LaunchedEffect(settings.webRules, settings.webViewDarkMode, webViewRef) {
+        val wv = webViewRef ?: return@LaunchedEffect
+        val loadedUrl = wv.url.orEmpty()
+        if (!loadedUrl.startsWith("http://") && !loadedUrl.startsWith("https://")) return@LaunchedEffect
+        if (androidx.webkit.WebViewFeature.isFeatureSupported(androidx.webkit.WebViewFeature.ALGORITHMIC_DARKENING)) {
+            runCatching {
+                androidx.webkit.WebSettingsCompat.setAlgorithmicDarkeningAllowed(wv.settings, settings.webViewDarkMode)
+            }
+        }
+        val darkJs = JsScriptAssembler.buildDarkModeSyncJs(Platform.INSTAGRAM, settings.webViewDarkMode)
+        val js = JsScriptAssembler.buildPageFinishedScript(context, Platform.INSTAGRAM, settings)
+        wv.evaluateJavascript(darkJs + "\n" + js, null)
+    }
+
+    // Foreground-aware usage heartbeat (5s ticks)
     val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
     LaunchedEffect(lifecycleOwner) {
         while (true) {
@@ -130,6 +172,11 @@ fun InstagramWebViewContainer(
     }
 
     BackHandler {
+        val dmOrigin = returningToChatUrl ?: dmSharedChatUrl
+        if (dmOrigin != null) {
+            returnNowToChat(dmOrigin)
+            return@BackHandler
+        }
         val wv = webViewRef
         if (wv != null && wv.canGoBack()) wv.goBack() else onClose()
     }
@@ -145,14 +192,29 @@ fun InstagramWebViewContainer(
                 adsCount = a
                 suggestedCount = s
             },
-            onCommentsRequested = { payload -> commentsPayload = payload }
+            onCommentsRequested = { payload -> commentsPayload = payload },
+            onDmViewerState = { inShared, chatUrl ->
+                dmSharedChatUrl = if (inShared) chatUrl else null
+                if (!inShared) returningToChatUrl = null
+            },
+            onDmScrollLockTriggered = { chatUrl ->
+                dmSharedChatUrl = chatUrl
+                returningToChatUrl = chatUrl
+            }
         )
     }
 
-    val startUrl = remember(initialUrl, rules.igDmsOnly) {
+    val homeUrl = if (rules.igFavoritesOnly) {
+        "https://www.instagram.com/?variant=favorites"
+    } else {
+        "https://www.instagram.com/"
+    }
+
+    val startUrl = remember(initialUrl, rules.igDmsOnly, rules.igFavoritesOnly) {
         when {
             !initialUrl.isNullOrBlank() -> initialUrl
             rules.igDmsOnly -> "https://www.instagram.com/direct/inbox/"
+            rules.igFavoritesOnly -> "https://www.instagram.com/?variant=favorites"
             else -> "https://www.instagram.com/"
         }
     }
@@ -164,7 +226,7 @@ fun InstagramWebViewContainer(
             .statusBarsPadding()
             .navigationBarsPadding()
     ) {
-        // Top Header with Session Banner Stats & Multi-Account Slot Switcher
+        // Top Header: Account Switcher, Session Stats, Direct Messages shortcut, IG Settings & Exit
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -207,10 +269,25 @@ fun InstagramWebViewContainer(
             }
 
             Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(
+                    onClick = {
+                        dmSharedChatUrl = null
+                        returningToChatUrl = null
+                        webViewRef?.loadUrl("https://www.instagram.com/direct/inbox/")
+                    },
+                    modifier = Modifier.size(36.dp)
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ig_nav_dm),
+                        contentDescription = "Direct Messages",
+                        tint = if (dark) Color.White else Color.Black,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
                 IconButton(onClick = onOpenPlatformRules, modifier = Modifier.size(36.dp)) {
                     Icon(
                         imageVector = Icons.Rounded.Tune,
-                        contentDescription = "Instagram Rules",
+                        contentDescription = "Instagram Settings",
                         tint = if (dark) Color.White else Color.Black,
                         modifier = Modifier.size(20.dp)
                     )
@@ -249,10 +326,15 @@ fun InstagramWebViewContainer(
                         bridge = bridge,
                         onProgress = { progress = it },
                         onUrlChanged = { url ->
+                            val lower = url.lowercase()
+                            if (lower.contains("/direct")) {
+                                dmSharedChatUrl = null
+                                returningToChatUrl = null
+                            }
                             activeTab = when {
-                                url.contains("/direct") -> IgNavTab.DM
-                                url.contains("/explore") -> IgNavTab.SEARCH
-                                url.trimEnd('/') == "https://www.instagram.com" -> IgNavTab.HOME
+                                lower.contains("/explore") -> IgNavTab.SEARCH
+                                lower.trimEnd('/').substringBefore('?') == "https://www.instagram.com" -> IgNavTab.HOME
+                                lower.contains("/accounts/edit") -> IgNavTab.PROFILE
                                 else -> activeTab
                             }
                         }
@@ -268,71 +350,198 @@ fun InstagramWebViewContainer(
                     webViewRef = null
                 }
             )
+
+            // Floating "Back to chat" control while viewing a shared Reel or Post opened from a DM
+            androidx.compose.animation.AnimatedVisibility(
+                visible = dmSharedChatUrl != null && returningToChatUrl == null,
+                enter = fadeIn(),
+                exit = fadeOut(),
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 16.dp)
+            ) {
+                LiquidButton(
+                    onClick = { dmSharedChatUrl?.let(returnNowToChat) },
+                    style = LiquidButtonStyle.Accent,
+                    height = 42.dp
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Text(
+                        text = "Back to chat",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
+
+            // DM Scroll-Lock "Returning to chat" overlay (blocks swiping past a shared DM Reel/Post)
+            androidx.compose.animation.AnimatedVisibility(
+                visible = returningToChatUrl != null,
+                enter = fadeIn(),
+                exit = fadeOut(),
+                modifier = Modifier.fillMaxSize()
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Color(0xEB09090D))
+                        .clickable(enabled = true, onClick = {}),
+                    contentAlignment = Alignment.Center
+                ) {
+                    LiquidGlassCard(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 28.dp),
+                        cornerRadius = 26.dp,
+                        accentRim = true,
+                        elevated = true
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 22.dp, vertical = 26.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(52.dp)
+                                    .clip(CircleShape)
+                                    .background(SocialBlockColors.Accent.copy(alpha = 0.20f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Forum,
+                                    contentDescription = null,
+                                    tint = SocialBlockColors.Accent,
+                                    modifier = Modifier.size(26.dp)
+                                )
+                            }
+                            Spacer(Modifier.height(14.dp))
+                            GlassPillBadge(accent = true) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Shield,
+                                    contentDescription = null,
+                                    tint = SocialBlockColors.Accent,
+                                    modifier = Modifier.size(13.dp)
+                                )
+                                Text(
+                                    text = "DM SCROLL-LOCK",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = SocialBlockColors.Accent,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                            Spacer(Modifier.height(12.dp))
+                            Text(
+                                text = "Returning to chat",
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White,
+                                textAlign = TextAlign.Center
+                            )
+                            Spacer(Modifier.height(6.dp))
+                            Text(
+                                text = "Swiping past a shared item is blocked so you don't fall into a Reels feed.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Color(0xFFA8ADB8),
+                                textAlign = TextAlign.Center
+                            )
+                            Spacer(Modifier.height(18.dp))
+                            LiquidButton(
+                                onClick = { returningToChatUrl?.let(returnNowToChat) },
+                                style = LiquidButtonStyle.Accent,
+                                height = 46.dp,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(17.dp)
+                                )
+                                Text(
+                                    text = "Back to chat",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                        }
+                    }
+                }
+            }
         }
 
-        // Native Instagram Bottom Navigation Bar (Reels button intentionally absent!)
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(56.dp)
-                .background(if (dark) Color(0xFF0A0A0C) else Color.White)
-                .padding(horizontal = 24.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            val iconTint = if (dark) Color.White else Color.Black
+        // Focused Bottom Navigation Bar: ONLY Home, Search (Search Mode), and Profile
+        // (Reels and Create stripped; or hidden completely when `igHideBottomNav` or `igDmsOnly` is ON)
+        if (!rules.igHideBottomNav && !rules.igDmsOnly) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(54.dp)
+                    .background(if (dark) Color(0xFF0A0A0C) else Color.White)
+                    .padding(horizontal = 40.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                val iconTint = if (dark) Color.White else Color.Black
 
-            if (!rules.igDmsOnly) {
                 IconButton(onClick = {
                     activeTab = IgNavTab.HOME
-                    webViewRef?.loadUrl("https://www.instagram.com/")
+                    dmSharedChatUrl = null
+                    returningToChatUrl = null
+                    webViewRef?.loadUrl(homeUrl)
                 }) {
                     Icon(
                         painter = painterResource(
                             if (activeTab == IgNavTab.HOME) R.drawable.ig_nav_home_fill else R.drawable.ig_nav_home
                         ),
                         contentDescription = "Home",
-                        tint = iconTint,
+                        tint = if (activeTab == IgNavTab.HOME) SocialBlockColors.Accent else iconTint,
                         modifier = Modifier.size(24.dp)
                     )
                 }
 
-                if (!rules.igBlockExplore) {
-                    IconButton(onClick = {
-                        activeTab = IgNavTab.SEARCH
-                        webViewRef?.loadUrl("https://www.instagram.com/explore/")
-                    }) {
-                        Icon(
-                            painter = painterResource(R.drawable.ig_nav_search),
-                            contentDescription = "Search",
-                            tint = if (activeTab == IgNavTab.SEARCH) SocialBlockColors.Sky else iconTint,
-                            modifier = Modifier.size(24.dp)
-                        )
-                    }
+                IconButton(onClick = {
+                    activeTab = IgNavTab.SEARCH
+                    dmSharedChatUrl = null
+                    returningToChatUrl = null
+                    webViewRef?.loadUrl("https://www.instagram.com/explore/")
+                }) {
+                    Icon(
+                        painter = painterResource(R.drawable.ig_nav_search),
+                        contentDescription = "Search",
+                        tint = if (activeTab == IgNavTab.SEARCH) SocialBlockColors.Accent else iconTint,
+                        modifier = Modifier.size(24.dp)
+                    )
                 }
-            }
 
-            IconButton(onClick = {
-                activeTab = IgNavTab.DM
-                webViewRef?.loadUrl("https://www.instagram.com/direct/inbox/")
-            }) {
-                Icon(
-                    painter = painterResource(R.drawable.ig_nav_dm),
-                    contentDescription = "Direct Messages",
-                    tint = if (activeTab == IgNavTab.DM) SocialBlockColors.Sky else iconTint,
-                    modifier = Modifier.size(24.dp)
-                )
-            }
-
-            if (!rules.igDmsOnly) {
                 IconButton(onClick = {
                     activeTab = IgNavTab.PROFILE
-                    webViewRef?.loadUrl("https://www.instagram.com/accounts/edit/")
+                    dmSharedChatUrl = null
+                    returningToChatUrl = null
+                    // Navigate to logged-in user's profile cleanly, falling back to /accounts/edit/
+                    webViewRef?.evaluateJavascript(
+                        """
+                        (function(){
+                          var a = document.querySelector('a[role="link"] img[alt*="profile picture" i]');
+                          var link = a ? a.closest('a') : null;
+                          if(link && link.getAttribute('href') && link.getAttribute('href').length > 1){
+                            location.href = 'https://www.instagram.com' + link.getAttribute('href');
+                          } else {
+                            location.href = 'https://www.instagram.com/accounts/edit/';
+                          }
+                        })();
+                        """.trimIndent(),
+                        null
+                    )
                 }) {
                     Icon(
                         imageVector = Icons.Rounded.AccountCircle,
                         contentDescription = "Profile",
-                        tint = if (activeTab == IgNavTab.PROFILE) SocialBlockColors.Sky else iconTint,
+                        tint = if (activeTab == IgNavTab.PROFILE) SocialBlockColors.Accent else iconTint,
                         modifier = Modifier.size(26.dp)
                     )
                 }
@@ -414,7 +623,7 @@ object InstagramCookieVault {
     fun saveCurrentSlot(context: Context, slotIndex: Int) {
         val cm = CookieManager.getInstance()
         val raw = cm.getCookie(IG_ORIGIN).orEmpty()
-        context.getSharedPreferences(PREF_NAME, android.content.Context.MODE_PRIVATE)
+        context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
             .edit()
             .putString("slot_$slotIndex", raw)
             .apply()
@@ -422,9 +631,8 @@ object InstagramCookieVault {
 
     fun restoreSlot(context: Context, slotIndex: Int) {
         val cm = CookieManager.getInstance()
-        val stored = context.getSharedPreferences(PREF_NAME, android.content.Context.MODE_PRIVATE)
+        val stored = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
             .getString("slot_$slotIndex", null)
-        // Clear current IG session cookies before restoring target slot
         val current = cm.getCookie(IG_ORIGIN).orEmpty()
         current.split(";").forEach { pair ->
             val key = pair.substringBefore("=").trim()

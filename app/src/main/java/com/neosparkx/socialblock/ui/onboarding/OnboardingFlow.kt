@@ -51,6 +51,8 @@ import com.neosparkx.socialblock.blocker.ServiceHealthChecker
 import com.neosparkx.socialblock.data.ParentalPinManager
 import com.neosparkx.socialblock.model.AccountMode
 import com.neosparkx.socialblock.ui.components.AnimatedWebpView
+import com.neosparkx.socialblock.ui.components.DeviceSetupGuideProvider
+import com.neosparkx.socialblock.ui.components.DeviceSetupGuideSheet
 import com.neosparkx.socialblock.ui.components.GuidedPermissionCard
 import com.neosparkx.socialblock.ui.components.ParentalPinSetupDialog
 import com.neosparkx.socialblock.ui.components.PermissionGuideSheet
@@ -90,6 +92,7 @@ fun OnboardingFlow(
 
     var health by remember { mutableStateOf(ServiceHealthChecker.inspect(context)) }
     var activeGuideItem by remember { mutableStateOf<ShieldPermissionItem?>(null) }
+    var showAndroid12Guide by remember { mutableStateOf(false) }
 
     DisposableEffect(lifecycleOwner) {
         val obs = LifecycleEventObserver { _, event ->
@@ -446,6 +449,19 @@ fun OnboardingFlow(
                                                 onClick = { activeGuideItem = perm }
                                             )
                                         }
+
+                                        LiquidButton(
+                                            onClick = { showAndroid12Guide = true },
+                                            style = LiquidButtonStyle.SecondaryGlass,
+                                            height = 42.dp,
+                                            modifier = Modifier.fillMaxWidth()
+                                        ) {
+                                            Text(
+                                                text = DeviceSetupGuideProvider.buttonLabel(),
+                                                style = MaterialTheme.typography.labelLarge,
+                                                fontWeight = FontWeight.Medium
+                                            )
+                                        }
                                     }
                                 }
 
@@ -536,6 +552,13 @@ fun OnboardingFlow(
                 granted = item.isGranted(health),
                 context = context,
                 onDismiss = { activeGuideItem = null }
+            )
+        }
+
+        if (showAndroid12Guide) {
+            DeviceSetupGuideSheet(
+                context = context,
+                onDismiss = { showAndroid12Guide = false }
             )
         }
 

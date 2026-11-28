@@ -76,14 +76,22 @@ class YouTubePlaybackService : Service() {
                 _isActive.value = true
 
                 val notif = buildNotification()
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    startForeground(
-                        NOTIFICATION_ID,
-                        notif,
-                        ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
-                    )
-                } else {
-                    startForeground(NOTIFICATION_ID, notif)
+                val started = runCatching {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                        startForeground(
+                            NOTIFICATION_ID,
+                            notif,
+                            ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
+                        )
+                    } else {
+                        startForeground(NOTIFICATION_ID, notif)
+                    }
+                    true
+                }.getOrDefault(false)
+                if (!started) {
+                    _isActive.value = false
+                    stopSelf()
+                    return START_NOT_STICKY
                 }
                 updateMediaSessionState()
                 return START_STICKY

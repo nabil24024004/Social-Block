@@ -14,6 +14,7 @@ class BootReceiver : BroadcastReceiver() {
             action == Intent.ACTION_MY_PACKAGE_REPLACED
         ) {
             SleepScheduler.rescheduleAll(context)
+            runCatching { com.neosparkx.socialblock.widget.refreshAllSocialBlockWidgets(context) }
             if (SocialBlockApplication.isInitialized()) {
                 val settings = SocialBlockApplication.instance.settingsStore.current
                 if (settings.webBlockerEnabled && VpnService.prepare(context) == null) {

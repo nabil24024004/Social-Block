@@ -1,11 +1,16 @@
 package com.neosparkx.socialblock.ui.screens
 
+import android.os.SystemClock
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,7 +27,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -38,11 +44,15 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
@@ -53,13 +63,20 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import com.neosparkx.socialblock.R
 import com.neosparkx.socialblock.data.AppSettingsState
 import com.neosparkx.socialblock.data.PlayStoreUpdateChecker
@@ -95,6 +112,8 @@ fun HomeScreen(
     vpnActive: Boolean,
     onOpenPlatform: (Platform) -> Unit,
     onOpenPlatformRules: (Platform) -> Unit,
+    onReorderPlatforms: (List<Platform>) -> Unit,
+    onReorderingDragActive: (Boolean) -> Unit = {},
     onOpenUsageAccess: () -> Unit,
     onQuickStartFocus: (Int) -> Unit,
     onNavigateToBlocking: () -> Unit,
@@ -148,11 +167,48 @@ fun HomeScreen(
     }
 
     val context = LocalContext.current
+    val density = LocalDensity.current
+    val haptics = LocalHapticFeedback.current
     val updateState by PlayStoreUpdateChecker.state.collectAsState()
     val updateLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartIntentSenderForResult()
     ) { _ ->
         PlayStoreUpdateChecker.checkForUpdates(context, isManual = false)
+    }
+
+    val orderedPlatforms = remember(settings.cleanSocialOrder) {
+        Platform.normalizeOrder(settings.cleanSocialOrder)
+    }
+    val canReorderCleanApps = settings.accountMode != AccountMode.KID
+    var draggedPlatform by remember { mutableStateOf<Platform?>(null) }
+    var dragOffsetX by remember { mutableFloatStateOf(0f) }
+    var dragOffsetY by remember { mutableFloatStateOf(0f) }
+    var lastDragEndUptimeMs by remember { mutableLongStateOf(0L) }
+    val tileWidthsPx = remember { mutableMapOf<Platform, Int>() }
+    val tileHeightsPx = remember { mutableMapOf<Platform, Int>() }
+    val cleanAppsRowState = rememberLazyListState()
+    val latestOrderedPlatforms by rememberUpdatedState(orderedPlatforms)
+    val latestOnReorderPlatforms by rememberUpdatedState(onReorderPlatforms)
+    val latestOnReorderingDragActive by rememberUpdatedState(onReorderingDragActive)
+
+    LaunchedEffect(canReorderCleanApps) {
+        if (!canReorderCleanApps && draggedPlatform != null) {
+            draggedPlatform = null
+            dragOffsetX = 0f
+            dragOffsetY = 0f
+            latestOnReorderingDragActive(false)
+        }
+    }
+
+    // Keep slot #1 visible when the user promotes a new first app from the Apps tab
+    LaunchedEffect(orderedPlatforms.firstOrNull()) {
+        if (draggedPlatform == null && cleanAppsRowState.firstVisibleItemIndex <= 1) {
+            cleanAppsRowState.scrollToItem(0)
+        }
+    }
+
+    DisposableEffect(Unit) {
+        onDispose { latestOnReorderingDragActive(false) }
     }
 
     val adaptive = LocalAdaptiveWindowInfo.current
@@ -458,17 +514,90 @@ fun HomeScreen(
                     }
 
                     // Quick Launch Sanitized Web Apps (4x2 Grid on Tablets/Foldables, Horizontal Dock on Phones)
+                    // Modern Hold-and-Drag Reordering (no separate mode or buttons needed)
+                    val isDraggingAnyTile = draggedPlatform != null
+                    LaunchedEffect(draggedPlatform, adaptive.useTwoPaneLayout) {
+                        val active = draggedPlatform ?: return@LaunchedEffect
+                        if (adaptive.useTwoPaneLayout) return@LaunchedEffect
+                        val edgeZonePx = with(density) { 56.dp.toPx() }
+                        val maxStepPerFrame = with(density) { 10.dp.toPx() }
+                        val spacingPx = with(density) { 12.dp.toPx() }
+                        val defaultTileWidthPx = with(density) { 106.dp.toPx() }
+                        while (draggedPlatform == active) {
+                            val info = cleanAppsRowState.layoutInfo
+                            val item = info.visibleItemsInfo.firstOrNull { it.key == active.key }
+                            if (item != null) {
+                                val visualStart = item.offset + dragOffsetX
+                                val visualEnd = visualStart + item.size
+                                val scrollDelta = when {
+                                    visualEnd > info.viewportEndOffset - edgeZonePx && cleanAppsRowState.canScrollForward -> {
+                                        val ratio = ((visualEnd - (info.viewportEndOffset - edgeZonePx)) / edgeZonePx)
+                                            .coerceIn(0.25f, 1.5f)
+                                        maxStepPerFrame * ratio
+                                    }
+                                    visualStart < info.viewportStartOffset + edgeZonePx && cleanAppsRowState.canScrollBackward -> {
+                                        val ratio = (((info.viewportStartOffset + edgeZonePx) - visualStart) / edgeZonePx)
+                                            .coerceIn(0.25f, 1.5f)
+                                        -maxStepPerFrame * ratio
+                                    }
+                                    else -> 0f
+                                }
+                                if (scrollDelta != 0f) {
+                                    val consumed = cleanAppsRowState.scrollBy(scrollDelta)
+                                    if (consumed != 0f) {
+                                        dragOffsetX += consumed
+                                        var curList = latestOrderedPlatforms
+                                        var curIdx = curList.indexOf(active)
+                                        val stepPx = ((tileWidthsPx[active]?.toFloat() ?: defaultTileWidthPx) + spacingPx)
+                                            .coerceAtLeast(1f)
+                                        while (dragOffsetX > stepPx * 0.52f && curIdx in 0 until curList.lastIndex) {
+                                            val firstIdx = cleanAppsRowState.firstVisibleItemIndex
+                                            val firstOff = cleanAppsRowState.firstVisibleItemScrollOffset
+                                            curList = Platform.moveInOrder(curList, curIdx, curIdx + 1)
+                                            latestOnReorderPlatforms(curList)
+                                            if (curIdx == 0) cleanAppsRowState.requestScrollToItem(firstIdx, firstOff)
+                                            dragOffsetX -= stepPx
+                                            curIdx += 1
+                                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        }
+                                        while (dragOffsetX < -stepPx * 0.52f && curIdx > 0) {
+                                            val firstIdx = cleanAppsRowState.firstVisibleItemIndex
+                                            val firstOff = cleanAppsRowState.firstVisibleItemScrollOffset
+                                            curList = Platform.moveInOrder(curList, curIdx, curIdx - 1)
+                                            latestOnReorderPlatforms(curList)
+                                            if (curIdx - 1 == 0) cleanAppsRowState.requestScrollToItem(firstIdx, firstOff)
+                                            dragOffsetX += stepPx
+                                            curIdx -= 1
+                                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        }
+                                    }
+                                }
+                            }
+                            delay(16L)
+                        }
+                    }
+
                     Column {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(
-                                text = "Clean Social Apps",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.SemiBold
-                            )
+                            Column {
+                                Text(
+                                    text = "Clean Social Apps",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                if (canReorderCleanApps) {
+                                    Text(
+                                        text = if (isDraggingAnyTile) "Drop to place • Syncs with Apps" else "Hold & drag to reorder",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = if (isDraggingAnyTile) SocialBlockColors.Accent else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        fontWeight = if (isDraggingAnyTile) FontWeight.SemiBold else FontWeight.Normal
+                                    )
+                                }
+                            }
                             Text(
                                 text = "No Reels • No Shorts",
                                 style = MaterialTheme.typography.labelSmall,
@@ -476,21 +605,129 @@ fun HomeScreen(
                                 fontWeight = FontWeight.Medium
                             )
                         }
-                        Spacer(Modifier.height(10.dp))
+                        Spacer(Modifier.height(4.dp))
+                        val safeOpenPlatform: (Platform) -> Unit = { p ->
+                            if (draggedPlatform == null && SystemClock.uptimeMillis() - lastDragEndUptimeMs > 280L) {
+                                onOpenPlatform(p)
+                            }
+                        }
                         if (adaptive.useTwoPaneLayout) {
+                            val gridSpacingPx = with(density) { 10.dp.toPx() }
+                            val defaultCellWidthPx = with(density) { 120.dp.toPx() }
+                            val defaultCellHeightPx = with(density) { 106.dp.toPx() }
+                            Spacer(Modifier.height(6.dp))
                             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Platform.entries.chunked(4).forEach { rowPlatforms ->
+                                orderedPlatforms.chunked(4).forEach { rowPlatforms ->
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
                                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                                     ) {
                                         rowPlatforms.forEach { platform ->
+                                            val isDragged = draggedPlatform == platform
+                                            val tileScale by animateFloatAsState(
+                                                targetValue = if (isDragged) 1.07f else 1f,
+                                                animationSpec = spring(
+                                                    dampingRatio = Spring.DampingRatioMediumBouncy,
+                                                    stiffness = Spring.StiffnessMediumLow
+                                                ),
+                                                label = "homeGridDragScale"
+                                            )
+                                            val tileAlpha by animateFloatAsState(
+                                                targetValue = if (isDraggingAnyTile && !isDragged) 0.76f else 1f,
+                                                animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                                                label = "homeGridDragAlpha"
+                                            )
+                                            val holdDragModifier = if (canReorderCleanApps) {
+                                                Modifier.pointerInput(platform, canReorderCleanApps) {
+                                                    detectDragGesturesAfterLongPress(
+                                                        onDragStart = {
+                                                            draggedPlatform = platform
+                                                            dragOffsetX = 0f
+                                                            dragOffsetY = 0f
+                                                            latestOnReorderingDragActive(true)
+                                                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                                        },
+                                                        onDrag = { change, dragAmount ->
+                                                            change.consume()
+                                                            dragOffsetX += dragAmount.x
+                                                            dragOffsetY += dragAmount.y
+                                                            var curList = latestOrderedPlatforms
+                                                            var curIdx = curList.indexOf(platform)
+                                                            val stepX = ((tileWidthsPx[platform]?.toFloat() ?: defaultCellWidthPx) + gridSpacingPx).coerceAtLeast(1f)
+                                                            val stepY = ((tileHeightsPx[platform]?.toFloat() ?: defaultCellHeightPx) + gridSpacingPx).coerceAtLeast(1f)
+                                                            while (dragOffsetX > stepX * 0.55f && curIdx in 0 until curList.lastIndex) {
+                                                                curList = Platform.moveInOrder(curList, curIdx, curIdx + 1)
+                                                                latestOnReorderPlatforms(curList)
+                                                                dragOffsetX -= stepX
+                                                                curIdx += 1
+                                                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                            }
+                                                            while (dragOffsetX < -stepX * 0.55f && curIdx > 0) {
+                                                                curList = Platform.moveInOrder(curList, curIdx, curIdx - 1)
+                                                                latestOnReorderPlatforms(curList)
+                                                                dragOffsetX += stepX
+                                                                curIdx -= 1
+                                                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                            }
+                                                            while (dragOffsetY > stepY * 0.55f && curIdx + 4 <= curList.lastIndex) {
+                                                                curList = Platform.moveInOrder(curList, curIdx, curIdx + 4)
+                                                                latestOnReorderPlatforms(curList)
+                                                                dragOffsetY -= stepY
+                                                                curIdx += 4
+                                                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                            }
+                                                            while (dragOffsetY < -stepY * 0.55f && curIdx - 4 >= 0) {
+                                                                curList = Platform.moveInOrder(curList, curIdx, curIdx - 4)
+                                                                latestOnReorderPlatforms(curList)
+                                                                dragOffsetY += stepY
+                                                                curIdx -= 4
+                                                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                            }
+                                                        },
+                                                        onDragEnd = {
+                                                            lastDragEndUptimeMs = SystemClock.uptimeMillis()
+                                                            draggedPlatform = null
+                                                            dragOffsetX = 0f
+                                                            dragOffsetY = 0f
+                                                            latestOnReorderingDragActive(false)
+                                                            haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
+                                                        },
+                                                        onDragCancel = {
+                                                            lastDragEndUptimeMs = SystemClock.uptimeMillis()
+                                                            draggedPlatform = null
+                                                            dragOffsetX = 0f
+                                                            dragOffsetY = 0f
+                                                            latestOnReorderingDragActive(false)
+                                                        }
+                                                    )
+                                                }
+                                            } else Modifier
+
                                             CleanAppTile(
                                                 platform = platform,
                                                 settings = settings,
-                                                onOpenPlatform = onOpenPlatform,
+                                                isDragged = isDragged,
+                                                onOpenPlatform = safeOpenPlatform,
                                                 onOpenPlatformRules = onOpenPlatformRules,
-                                                modifier = Modifier.weight(1f)
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .zIndex(if (isDragged) 20f else 0f)
+                                                    .onGloballyPositioned {
+                                                        tileWidthsPx[platform] = it.size.width
+                                                        tileHeightsPx[platform] = it.size.height
+                                                    }
+                                                    .then(holdDragModifier)
+                                                    .graphicsLayer {
+                                                        alpha = tileAlpha
+                                                        scaleX = tileScale
+                                                        scaleY = tileScale
+                                                        if (isDragged) {
+                                                            translationX = dragOffsetX
+                                                            translationY = dragOffsetY
+                                                            shadowElevation = 18.dp.toPx()
+                                                            shape = RoundedCornerShape(24.dp)
+                                                        }
+                                                    }
                                             )
                                         }
                                         repeat(4 - rowPlatforms.size) { Spacer(Modifier.weight(1f)) }
@@ -498,16 +735,114 @@ fun HomeScreen(
                                 }
                             }
                         } else {
+                            val spacingPx = with(density) { 12.dp.toPx() }
+                            val defaultTileWidthPx = with(density) { 106.dp.toPx() }
                             LazyRow(
+                                state = cleanAppsRowState,
+                                userScrollEnabled = draggedPlatform == null,
+                                contentPadding = PaddingValues(vertical = 6.dp),
                                 horizontalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
-                                items(Platform.entries, key = { it.key }) { platform ->
+                                itemsIndexed(orderedPlatforms, key = { _, p -> p.key }) { _, platform ->
+                                    val isDragged = draggedPlatform == platform
+                                    val tileScale by animateFloatAsState(
+                                        targetValue = if (isDragged) 1.07f else 1f,
+                                        animationSpec = spring(
+                                            dampingRatio = Spring.DampingRatioMediumBouncy,
+                                            stiffness = Spring.StiffnessMediumLow
+                                        ),
+                                        label = "homeRowDragScale"
+                                    )
+                                    val tileAlpha by animateFloatAsState(
+                                        targetValue = if (isDraggingAnyTile && !isDragged) 0.76f else 1f,
+                                        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                                        label = "homeRowDragAlpha"
+                                    )
+                                    val holdDragModifier = if (canReorderCleanApps) {
+                                        Modifier.pointerInput(platform, canReorderCleanApps) {
+                                            detectDragGesturesAfterLongPress(
+                                                onDragStart = {
+                                                    draggedPlatform = platform
+                                                    dragOffsetX = 0f
+                                                    latestOnReorderingDragActive(true)
+                                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                                },
+                                                onDrag = { change, dragAmount ->
+                                                    change.consume()
+                                                    dragOffsetX += dragAmount.x
+                                                    var curList = latestOrderedPlatforms
+                                                    var curIdx = curList.indexOf(platform)
+                                                    val stepPx = ((tileWidthsPx[platform]?.toFloat() ?: defaultTileWidthPx) + spacingPx)
+                                                        .coerceAtLeast(1f)
+                                                    while (dragOffsetX > stepPx * 0.52f && curIdx in 0 until curList.lastIndex) {
+                                                        val firstIdx = cleanAppsRowState.firstVisibleItemIndex
+                                                        val firstOff = cleanAppsRowState.firstVisibleItemScrollOffset
+                                                        curList = Platform.moveInOrder(curList, curIdx, curIdx + 1)
+                                                        latestOnReorderPlatforms(curList)
+                                                        if (curIdx == 0) cleanAppsRowState.requestScrollToItem(firstIdx, firstOff)
+                                                        dragOffsetX -= stepPx
+                                                        curIdx += 1
+                                                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                    }
+                                                    while (dragOffsetX < -stepPx * 0.52f && curIdx > 0) {
+                                                        val firstIdx = cleanAppsRowState.firstVisibleItemIndex
+                                                        val firstOff = cleanAppsRowState.firstVisibleItemScrollOffset
+                                                        curList = Platform.moveInOrder(curList, curIdx, curIdx - 1)
+                                                        latestOnReorderPlatforms(curList)
+                                                        if (curIdx - 1 == 0) cleanAppsRowState.requestScrollToItem(firstIdx, firstOff)
+                                                        dragOffsetX += stepPx
+                                                        curIdx -= 1
+                                                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                    }
+                                                },
+                                                onDragEnd = {
+                                                    lastDragEndUptimeMs = SystemClock.uptimeMillis()
+                                                    draggedPlatform = null
+                                                    dragOffsetX = 0f
+                                                    latestOnReorderingDragActive(false)
+                                                    haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
+                                                },
+                                                onDragCancel = {
+                                                    lastDragEndUptimeMs = SystemClock.uptimeMillis()
+                                                    draggedPlatform = null
+                                                    dragOffsetX = 0f
+                                                    latestOnReorderingDragActive(false)
+                                                }
+                                            )
+                                        }
+                                    } else Modifier
+
                                     CleanAppTile(
                                         platform = platform,
                                         settings = settings,
-                                        onOpenPlatform = onOpenPlatform,
+                                        isDragged = isDragged,
+                                        onOpenPlatform = safeOpenPlatform,
                                         onOpenPlatformRules = onOpenPlatformRules,
-                                        modifier = Modifier.width(106.dp)
+                                        modifier = Modifier
+                                            .width(106.dp)
+                                            .then(
+                                                if (!isDragged) {
+                                                    Modifier.animateItem(
+                                                        placementSpec = spring(
+                                                            dampingRatio = Spring.DampingRatioNoBouncy,
+                                                            stiffness = Spring.StiffnessMediumLow
+                                                        )
+                                                    )
+                                                } else Modifier
+                                            )
+                                            .zIndex(if (isDragged) 20f else 0f)
+                                            .onGloballyPositioned { tileWidthsPx[platform] = it.size.width }
+                                            .then(holdDragModifier)
+                                            .graphicsLayer {
+                                                alpha = tileAlpha
+                                                scaleX = tileScale
+                                                scaleY = tileScale
+                                                if (isDragged) {
+                                                    translationX = dragOffsetX
+                                                    shadowElevation = 18.dp.toPx()
+                                                    shape = RoundedCornerShape(24.dp)
+                                                }
+                                            }
                                     )
                                 }
                             }
@@ -672,6 +1007,7 @@ fun HomeScreen(
 private fun CleanAppTile(
     platform: Platform,
     settings: AppSettingsState,
+    isDragged: Boolean,
     onOpenPlatform: (Platform) -> Unit,
     onOpenPlatformRules: (Platform) -> Unit,
     modifier: Modifier = Modifier
@@ -679,6 +1015,8 @@ private fun CleanAppTile(
     LiquidGlassCard(
         modifier = modifier,
         cornerRadius = 24.dp,
+        elevated = isDragged,
+        accentRim = isDragged,
         onClick = { onOpenPlatform(platform) }
     ) {
         Column(
@@ -698,7 +1036,7 @@ private fun CleanAppTile(
                         .align(Alignment.Center)
                         .clip(RoundedCornerShape(14.dp))
                 )
-                if (settings.accountMode != AccountMode.KID) {
+                if (settings.accountMode != AccountMode.KID && !isDragged) {
                     LiquidIconButton(
                         onClick = { onOpenPlatformRules(platform) },
                         size = 24.dp,
@@ -717,7 +1055,7 @@ private fun CleanAppTile(
             Text(
                 text = platform.displayName.substringBefore(" "),
                 style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Medium,
+                fontWeight = if (isDragged) FontWeight.SemiBold else FontWeight.Medium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center

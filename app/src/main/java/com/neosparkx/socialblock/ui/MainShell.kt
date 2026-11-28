@@ -77,6 +77,7 @@ import com.neosparkx.socialblock.ui.screens.HomeScreen
 import com.neosparkx.socialblock.ui.screens.ProfileScreen
 import com.neosparkx.socialblock.ui.screens.SleepScreen
 import com.neosparkx.socialblock.ui.screens.WebAppsScreen
+import com.neosparkx.socialblock.webview.FacebookWebViewContainer
 import com.neosparkx.socialblock.webview.InstagramWebViewContainer
 import com.neosparkx.socialblock.webview.SanitizedPlatformWebViewScreen
 import com.neosparkx.socialblock.webview.YouTubeDualWebViewPlayer
@@ -166,6 +167,14 @@ fun MainShell(
     var activeWebSession by remember { mutableStateOf<ActiveWebSession?>(null) }
     var rulesSheetPlatform by remember { mutableStateOf<Platform?>(null) }
     var showExitKidModePin by remember { mutableStateOf(false) }
+    var lockPagerForReorder by remember { mutableStateOf(false) }
+
+    val handleReorderPlatforms: (List<Platform>) -> Unit = remember(app, context) {
+        { nextOrder ->
+            app.settingsStore.updateCleanSocialOrder(nextOrder)
+            com.neosparkx.socialblock.widget.refreshAllSocialBlockWidgets(context)
+        }
+    }
 
     LaunchedEffect(pendingWebSession, pendingTabRoute) {
         if (pendingWebSession != null) {
@@ -216,6 +225,7 @@ fun MainShell(
             HorizontalPager(
                 state = pagerState,
                 modifier = pagerModifier,
+                userScrollEnabled = !lockPagerForReorder,
                 beyondViewportPageCount = 1,
                 key = { pageIdx -> visibleTabs.getOrElse(pageIdx) { MainTab.HOME }.route }
             ) { pageIdx ->
@@ -230,17 +240,21 @@ fun MainShell(
                         vpnActive = vpnActive,
                         onOpenPlatform = { p -> activeWebSession = ActiveWebSession(p) },
                         onOpenPlatformRules = { p -> rulesSheetPlatform = p },
+                        onReorderPlatforms = handleReorderPlatforms,
+                        onReorderingDragActive = { active -> lockPagerForReorder = active },
                         onOpenUsageAccess = { ServiceHealthChecker.openUsageAccessSettings(context) },
                         onQuickStartFocus = { mins ->
-                            app.settingsStore.startFocusSession(mins, "focus_sprint", settings.hardcoreMode)
+                            app.settingsStore.startFocusSession(mins, "focus_sprint", hardMode = true)
+                            com.neosparkx.socialblock.widget.refreshAllSocialBlockWidgets(context)
                             scope.launch {
                                 app.usageRepository.recordFocusSession(
                                     presetId = "focus_sprint",
                                     durationMinutes = mins,
-                                    hardMode = settings.hardcoreMode,
+                                    hardMode = true,
                                     completed = true,
                                     startedAtMillis = System.currentTimeMillis()
                                 )
+                                com.neosparkx.socialblock.widget.refreshAllSocialBlockWidgets(context)
                             }
                         },
                         onNavigateToBlocking = {
@@ -258,6 +272,8 @@ fun MainShell(
                         settings = settings,
                         onOpenPlatform = { p -> activeWebSession = ActiveWebSession(p) },
                         onOpenPlatformRules = { p -> rulesSheetPlatform = p },
+                        onReorderPlatforms = handleReorderPlatforms,
+                        onReorderingDragActive = { active -> lockPagerForReorder = active },
                         onToggleWebDarkMode = { enabled ->
                             app.settingsStore.update { it.copy(webViewDarkMode = enabled) }
                         },
@@ -277,21 +293,32 @@ fun MainShell(
                             vpnActive = vpnActive,
                             vpnBlockedCount = vpnBlockedCount,
                             domainFilter = app.domainFilter,
-                            onStartFocus = { mins, presetId, hard ->
-                                app.settingsStore.startFocusSession(mins, presetId, hard)
+                            onStartFocus = { mins, presetId, _ ->
+                                app.settingsStore.startFocusSession(mins, presetId, hardMode = true)
+                                com.neosparkx.socialblock.widget.refreshAllSocialBlockWidgets(context)
                                 scope.launch {
                                     app.usageRepository.recordFocusSession(
                                         presetId = presetId,
                                         durationMinutes = mins,
-                                        hardMode = hard,
+                                        hardMode = true,
                                         completed = true,
                                         startedAtMillis = System.currentTimeMillis()
                                     )
+                                    com.neosparkx.socialblock.widget.refreshAllSocialBlockWidgets(context)
                                 }
                             },
-                            onStopFocus = { app.settingsStore.stopFocusSession() },
-                            onStartBlockBox = { mins -> app.settingsStore.startBlockBox(mins) },
-                            onStopBlockBox = { app.settingsStore.stopBlockBox() },
+                            onStopFocus = {
+                                app.settingsStore.stopFocusSession()
+                                com.neosparkx.socialblock.widget.refreshAllSocialBlockWidgets(context)
+                            },
+                            onStartBlockBox = { mins ->
+                                app.settingsStore.startBlockBox(mins)
+                                com.neosparkx.socialblock.widget.refreshAllSocialBlockWidgets(context)
+                            },
+                            onStopBlockBox = {
+                                app.settingsStore.stopBlockBox()
+                                com.neosparkx.socialblock.widget.refreshAllSocialBlockWidgets(context)
+                            },
                             onUpdateSettings = { transform ->
                                 app.settingsStore.update(transform)
                                 val updated = app.settingsStore.current
@@ -305,8 +332,14 @@ fun MainShell(
                     MainTab.SLEEP -> SleepScreen(
                         settings = settings,
                         completedSleepNights = completedSleepNights,
-                        onUpdateSettings = { app.settingsStore.update(it) },
-                        onScheduleChanged = { SleepScheduler.rescheduleAll(context) }
+                        onUpdateSettings = {
+                            app.settingsStore.update(it)
+                            com.neosparkx.socialblock.widget.refreshAllSocialBlockWidgets(context)
+                        },
+                        onScheduleChanged = {
+                            SleepScheduler.rescheduleAll(context)
+                            com.neosparkx.socialblock.widget.refreshAllSocialBlockWidgets(context)
+                        }
                     )
 
                     MainTab.FAMILY -> {
@@ -482,6 +515,13 @@ fun MainShell(
                     initialUrl = session.initialUrl,
                     settings = settings,
                     onOpenPlatformRules = { rulesSheetPlatform = Platform.YOUTUBE },
+                    onClose = { activeWebSession = null }
+                )
+
+                Platform.FACEBOOK -> FacebookWebViewContainer(
+                    initialUrl = session.initialUrl,
+                    settings = settings,
+                    onOpenPlatformRules = { rulesSheetPlatform = Platform.FACEBOOK },
                     onClose = { activeWebSession = null }
                 )
 

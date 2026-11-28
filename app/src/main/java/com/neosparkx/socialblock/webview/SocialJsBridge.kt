@@ -24,12 +24,29 @@ class SocialJsBridge(
     private val onKeepScreenOnChanged: (Boolean) -> Unit = {},
     private val onBannerStats: (posts: Int, ads: Int, suggested: Int) -> Unit = { _, _, _ -> },
     private val onCommentsRequested: (String) -> Unit = {},
-    private val onSnapV2Message: (String) -> Unit = {}
+    private val onSnapV2Message: (String) -> Unit = {},
+    private val onDmViewerState: (inSharedItem: Boolean, chatUrl: String) -> Unit = { _, _ -> },
+    private val onDmScrollLockTriggered: (chatUrl: String) -> Unit = {},
+    private val onCaughtUpWallHit: () -> Unit = {}
 ) {
     private val mainHandler = Handler(Looper.getMainLooper())
+    private val statsLock = Any()
     private var postCount = 0
     private var adCount = 0
     private var suggestedCount = 0
+
+    private fun defaultDmInboxUrl(): String =
+        if (platformKey == "facebook") "https://m.facebook.com/messages/"
+        else "https://www.instagram.com/direct/inbox/"
+
+    fun resetBannerStats() {
+        synchronized(statsLock) {
+            postCount = 0
+            adCount = 0
+            suggestedCount = 0
+        }
+        mainHandler.post { onBannerStats(0, 0, 0) }
+    }
 
     @JavascriptInterface
     fun logEvent(category: String?, detail: String?) {
@@ -92,19 +109,27 @@ class SocialJsBridge(
         if (jsonPayload.isNullOrBlank()) return
         runCatching {
             val obj = JSONObject(jsonPayload)
-            if (obj.optString("type") == "count") {
-                val kind = obj.optString("kind", "post")
-                val prev = obj.optString("previousKind", "")
-                if (prev == "post" && postCount > 0) postCount--
-                when (kind) {
-                    "ad" -> adCount++
-                    "suggested" -> suggestedCount++
-                    else -> postCount++
+            when (obj.optString("type")) {
+                "reset" -> resetBannerStats()
+                "count" -> {
+                    val kind = obj.optString("kind", "post")
+                    val prev = obj.optString("previousKind", "")
+                    val p: Int
+                    val a: Int
+                    val s: Int
+                    synchronized(statsLock) {
+                        if (prev == "post" && postCount > 0) postCount--
+                        when (kind) {
+                            "ad" -> adCount++
+                            "suggested" -> suggestedCount++
+                            else -> postCount++
+                        }
+                        p = postCount
+                        a = adCount
+                        s = suggestedCount
+                    }
+                    mainHandler.post { onBannerStats(p, a, s) }
                 }
-                val p = postCount
-                val a = adCount
-                val s = suggestedCount
-                mainHandler.post { onBannerStats(p, a, s) }
             }
         }
     }
@@ -167,6 +192,39 @@ class SocialJsBridge(
     @JavascriptInterface
     fun openComments(payload: String?) {
         mainHandler.post { onCommentsRequested(payload.orEmpty()) }
+    }
+
+    @JavascriptInterface
+    fun setDmViewerState(inSharedItem: Boolean, chatUrl: String?) {
+        val safeUrl = chatUrl?.takeIf { it.startsWith("https://") } ?: defaultDmInboxUrl()
+        mainHandler.post { onDmViewerState(inSharedItem, safeUrl) }
+    }
+
+    @JavascriptInterface
+    fun triggerDmScrollLock(chatUrl: String?) {
+        val safeUrl = chatUrl?.takeIf { it.startsWith("https://") } ?: defaultDmInboxUrl()
+        if (SocialBlockApplication.isInitialized()) {
+            SocialBlockApplication.instance.usageRepository.recordEventAsync(
+                platformKey = platformKey,
+                eventType = "reel_blocked",
+                value = 1
+            )
+        }
+        haptic("medium")
+        mainHandler.post { onDmScrollLockTriggered(safeUrl) }
+    }
+
+    @JavascriptInterface
+    fun onCaughtUpBoundary() {
+        if (SocialBlockApplication.isInitialized()) {
+            SocialBlockApplication.instance.usageRepository.recordEventAsync(
+                platformKey = platformKey,
+                eventType = "reel_blocked",
+                value = 1
+            )
+        }
+        haptic("light")
+        mainHandler.post { onCaughtUpWallHit() }
     }
 
     companion object {

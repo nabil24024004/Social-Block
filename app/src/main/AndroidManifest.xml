@@ -45,6 +45,7 @@
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:localeConfig="@xml/locales_config"
+        tools:targetApi="tiramisu"
         android:resizeableActivity="true"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
@@ -72,15 +73,16 @@
             </intent-filter>
         </activity>
 
-        <!-- Blocked App Fullscreen Overlay Activity -->
+        <!-- Blocked App Fullscreen Overlay Activity (isolated task, non-resizeable, excluded from Recents) -->
         <activity
             android:name=".blocker.BlockedAppActivity"
             android:configChanges="orientation|screenLayout|screenSize|smallestScreenSize|density|layoutDirection"
             android:excludeFromRecents="true"
             android:exported="false"
-            android:launchMode="singleTop"
-            android:resizeableActivity="true"
+            android:launchMode="singleInstance"
+            android:resizeableActivity="false"
             android:showWhenLocked="true"
+            android:taskAffinity="com.neosparkx.socialblock.blocked_overlay"
             android:theme="@style/Theme.SocialBlock.BlockedOverlay"
             android:turnScreenOn="true" />
 
@@ -287,6 +289,48 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_info_quick_launch" />
+        </receiver>
+
+        <!-- Digital Wellbeing Home Screen Widgets -->
+        <receiver
+            android:name=".widget.ScreenTimeWidgetProvider"
+            android:exported="true"
+            android:label="Screen Time (SocialBlock)">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.neosparkx.socialblock.WIDGET_SCREEN_TIME_REFRESH" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_screen_time" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.FocusTimerWidgetProvider"
+            android:exported="true"
+            android:label="Focus Timer (SocialBlock)">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.neosparkx.socialblock.WIDGET_START_FOCUS" />
+                <action android:name="com.neosparkx.socialblock.WIDGET_STOP_FOCUS" />
+                <action android:name="com.neosparkx.socialblock.WIDGET_FOCUS_REFRESH" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_focus_timer" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.DigitalWellbeingWidgetProvider"
+            android:exported="true"
+            android:label="Digital Wellbeing (SocialBlock)">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.neosparkx.socialblock.WIDGET_WELLBEING_REFRESH" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_digital_wellbeing" />
         </receiver>
     </application>
 </manifest>

@@ -119,12 +119,49 @@ enum class Platform(
 
         fun fromPackage(pkg: String): Platform? =
             entries.firstOrNull { pkg in it.nativePackages }
+
+        /**
+         * Ensures a saved platform order contains every [Platform] exactly once,
+         * preserving the user's chosen order and appending any missing entries.
+         */
+        fun normalizeOrder(saved: List<Platform>?): List<Platform> {
+            val defaultAll = entries.toList()
+            if (saved.isNullOrEmpty()) return defaultAll
+            val ordered = LinkedHashSet<Platform>(defaultAll.size)
+            saved.forEach { ordered.add(it) }
+            defaultAll.forEach { ordered.add(it) }
+            return ordered.toList()
+        }
+
+        /**
+         * Returns a normalized platform list with the item at [fromIndex] moved to [toIndex].
+         */
+        fun moveInOrder(order: List<Platform>, fromIndex: Int, toIndex: Int): List<Platform> {
+            val normalized = normalizeOrder(order).toMutableList()
+            if (fromIndex !in normalized.indices || toIndex !in normalized.indices || fromIndex == toIndex) {
+                return normalized
+            }
+            val moved = normalized.removeAt(fromIndex)
+            normalized.add(toIndex, moved)
+            return normalized
+        }
+
+        /**
+         * Moves [platform] by [delta] positions (-1 for earlier, +1 for later), clamped to list bounds.
+         */
+        fun movePlatformBy(order: List<Platform>, platform: Platform, delta: Int): List<Platform> {
+            val normalized = normalizeOrder(order)
+            val fromIndex = normalized.indexOf(platform)
+            if (fromIndex < 0 || delta == 0) return normalized
+            val toIndex = (fromIndex + delta).coerceIn(0, normalized.lastIndex)
+            return moveInOrder(normalized, fromIndex, toIndex)
+        }
     }
 }
 
 enum class MainTab(val route: String, val label: String) {
     HOME("home", "Home"),
-    WEBAPPS("webapps", "Web Apps"),
+    WEBAPPS("webapps", "Apps"),
     BLOCKING("blocking", "Blocking"),
     SLEEP("sleep", "Sleep"),
     FAMILY("family", "Family"),
@@ -180,8 +217,7 @@ enum class WebBlockerCategory(
     val title: String,
     val description: String
 ) {
-    SOCIAL("webBlockerPresetSocial", "social", "Social Media", "Block browser access to social feeds"),
-    ADULT("webBlockerPresetAdult", "adult", "Adult Content", "Block adult & explicit sites via DNS"),
+    ADULT("webBlockerPresetAdult", "adult", "Adult Content", "Block pornography, adult & explicit sites via DNS"),
     GAMBLING("webBlockerPresetGambling", "gambling", "Gambling", "Block casino & poker websites"),
     GAMING("webBlockerPresetGaming", "gaming", "Gaming", "Block browser gaming & streaming portals"),
     SPORTS_BETTING("webBlockerPresetSportsBetting", "sports_betting", "Sports Betting", "Block sportsbooks & odds apps")
@@ -238,12 +274,18 @@ data class PlatformWebRules(
     // Instagram
     val igBlockReels: Boolean = true,
     val igBlockExplore: Boolean = true,
+    val igFavoritesOnly: Boolean = false,
     val igBlockStories: Boolean = false,
     val igBlockFeed: Boolean = false,
     val igBlockSaved: Boolean = false,
     val igBlockSuggested: Boolean = true,
     val igBlockAds: Boolean = true,
     val igBlockStoryAds: Boolean = true,
+    val igHideComments: Boolean = false,
+    val igHideCaptions: Boolean = false,
+    val igHideBottomNav: Boolean = false,
+    val igCatchUpScrollWall: Boolean = true,
+    val igDmScrollLock: Boolean = true,
     val igDmsOnly: Boolean = false,
     val igDismissUseAppBanner: Boolean = true,
     val igSessionBannerEnabled: Boolean = true,
@@ -255,6 +297,19 @@ data class PlatformWebRules(
     val ytSearchOnly: Boolean = false,
     // Facebook
     val fbBlockReels: Boolean = true,
+    val fbBlockExplore: Boolean = true,
+    val fbFavoritesOnly: Boolean = false,
+    val fbBlockSuggested: Boolean = true,
+    val fbBlockAds: Boolean = true,
+    val fbBlockStoryAds: Boolean = false,
+    val fbHideComments: Boolean = false,
+    val fbHideCaptions: Boolean = false,
+    val fbHideBottomNav: Boolean = false,
+    val fbCatchUpScrollWall: Boolean = true,
+    val fbDmScrollLock: Boolean = true,
+    val fbBlockStories: Boolean = false,
+    val fbDmsOnly: Boolean = false,
+    val fbSessionBannerEnabled: Boolean = true,
     val fbHideHome: Boolean = false,
     val fbHidePeople: Boolean = false,
     val fbHideMessenger: Boolean = false,
@@ -262,7 +317,6 @@ data class PlatformWebRules(
     val fbHideMarketplace: Boolean = false,
     val fbMarketplaceMode: Boolean = false,
     val fbOnlyMyNetwork: Boolean = false,
-    val fbBlockAds: Boolean = true,
     // TikTok
     val ttDmsOnly: Boolean = false,
     val ttBlockExplore: Boolean = true,
@@ -306,3 +360,26 @@ data class KidControlRule(
     val lockedByParent: Boolean,
     val enabled: Boolean
 )
+
+/**
+ * Detailed per-app timer and usage-control rule for any native Android app.
+ */
+data class NativeAppTimerRule(
+    val packageName: String,
+    val appLabel: String,
+    val enabled: Boolean = true,
+    val dailyLimitMinutes: Int = 30,     // 0 = unlimited
+    val sessionLimitMinutes: Int = 0,    // 0 = off (continuous sitting cap)
+    val cooldownMinutes: Int = 0,        // 0 = off (mandatory break after session cap)
+    val maxDailyOpens: Int = 0,          // 0 = unlimited (launch count cap per day)
+    val blockAllDay: Boolean = false,    // Always lock this native app
+    val strictMode: Boolean = true       // Always enforce Hard Mode challenge on limit override
+) {
+    val hasActiveConstraint: Boolean
+        get() = enabled && (
+            blockAllDay ||
+                dailyLimitMinutes > 0 ||
+                sessionLimitMinutes > 0 ||
+                maxDailyOpens > 0
+            )
+}

@@ -6,6 +6,7 @@ import com.neosparkx.socialblock.model.AccountMode
 import com.neosparkx.socialblock.model.DaySleepWindow
 import com.neosparkx.socialblock.model.HardcoreChallengeType
 import com.neosparkx.socialblock.model.InstagramAccountSlot
+import com.neosparkx.socialblock.model.NativeAppTimerRule
 import com.neosparkx.socialblock.model.Platform
 import com.neosparkx.socialblock.model.PlatformWebRules
 import com.neosparkx.socialblock.model.ThemeMode
@@ -32,17 +33,18 @@ data class AppSettingsState(
     val appLocale: String = "", // "" = system default, else en/es/fr/de/ar/pt/it/ja
     val webViewDarkMode: Boolean = true,
 
-    // Daily Goals & Hard Mode
+    // Daily Goals & Hard Mode (always enforced — cannot be disabled)
     val dailyGoalMinutes: Int = 60,
     val platformDailyBudgets: Map<String, Int> = emptyMap(), // platformKey -> minutes (0 = unlimited)
-    val hardcoreMode: Boolean = false,
+    val nativeAppTimers: Map<String, NativeAppTimerRule> = emptyMap(), // packageName -> detailed rule
+    val hardcoreMode: Boolean = true,
     val hardcoreChallengeType: HardcoreChallengeType = HardcoreChallengeType.MATH,
     val hardcoreCustomPhrase: String = "I choose focus over endless scrolling",
 
     // Focus Session & Block Box
     val focusUntilMillis: Long = 0L,
     val focusPresetId: String = "",
-    val focusHardMode: Boolean = false,
+    val focusHardMode: Boolean = true,
     val focusBlockedPackages: Set<String> = Platform.entries.flatMap { it.nativePackages }.toSet(),
     val blockBoxActive: Boolean = false,
     val blockBoxUntilMillis: Long = 0L,
@@ -85,7 +87,7 @@ data class AppSettingsState(
     val sleepWindDownMinutes: Int = 30,
     val sleepMorningLockEnabled: Boolean = false,
     val sleepMorningLockMinutes: Int = 30,
-    val sleepStrictMode: Boolean = false,
+    val sleepStrictMode: Boolean = true,
     val sleepAllowedPackages: Set<String> = setOf(
         "com.android.dialer",
         "com.google.android.dialer",
@@ -103,10 +105,11 @@ data class AppSettingsState(
         "com.android.settings"
     ),
 
-    // WebView Platform Rules & Multi-Account IG + Quick Launch
+    // WebView Platform Rules & Multi-Account IG + Quick Launch + Clean Social Order
     val webRules: PlatformWebRules = PlatformWebRules(),
     val igAccountSlots: List<InstagramAccountSlot> = listOf(InstagramAccountSlot(0, "Primary")),
     val activeIgSlotIndex: Int = 0,
+    val cleanSocialOrder: List<Platform> = Platform.entries.toList(),
     val quickLaunchPlatforms: List<Platform> = listOf(
         Platform.INSTAGRAM,
         Platform.YOUTUBE,
@@ -143,7 +146,15 @@ class SettingsStore(context: Context) {
         get() = _state.value
 
     fun update(transform: (AppSettingsState) -> AppSettingsState) {
-        val next = transform(_state.value)
+        val rawNext = transform(_state.value)
+        val next = rawNext.copy(
+            hardcoreMode = true,
+            focusHardMode = true,
+            sleepStrictMode = true,
+            nativeAppTimers = rawNext.nativeAppTimers.mapValues { (_, rule) ->
+                if (rule.strictMode) rule else rule.copy(strictMode = true)
+            }
+        )
         _state.value = next
         saveToPrefs(next)
     }
@@ -159,20 +170,20 @@ class SettingsStore(context: Context) {
         }
     }
 
-    fun startFocusSession(durationMinutes: Int, presetId: String, hardMode: Boolean) {
+    fun startFocusSession(durationMinutes: Int, presetId: String, hardMode: Boolean = true) {
         val until = System.currentTimeMillis() + durationMinutes * 60_000L
         update { s ->
             s.copy(
                 focusUntilMillis = until,
                 focusPresetId = presetId,
-                focusHardMode = hardMode
+                focusHardMode = true
             )
         }
     }
 
     fun stopFocusSession() {
         update { s ->
-            s.copy(focusUntilMillis = 0L, focusPresetId = "", focusHardMode = false)
+            s.copy(focusUntilMillis = 0L, focusPresetId = "", focusHardMode = true)
         }
     }
 
@@ -207,6 +218,16 @@ class SettingsStore(context: Context) {
         update { s -> s.copy(igAccountSlots = remaining, activeIgSlotIndex = nextActive) }
     }
 
+    fun updateCleanSocialOrder(nextOrder: List<Platform>) {
+        val normalized = Platform.normalizeOrder(nextOrder)
+        update { s ->
+            s.copy(
+                cleanSocialOrder = normalized,
+                quickLaunchPlatforms = normalized.take(4)
+            )
+        }
+    }
+
     fun tickShortFormAllowance(secondsDelta: Int): Boolean {
         val today = LocalDate.now().toString()
         val s = current
@@ -239,12 +260,13 @@ class SettingsStore(context: Context) {
                 webViewDarkMode = o.optBoolean("webViewDarkMode", true),
                 dailyGoalMinutes = o.optInt("dailyGoalMinutes", 60),
                 platformDailyBudgets = o.optJSONObject("platformDailyBudgets").toIntMap(),
-                hardcoreMode = o.optBoolean("hardcoreMode", false),
+                nativeAppTimers = o.optJSONArray("nativeAppTimers")?.toNativeAppTimers() ?: emptyMap(),
+                hardcoreMode = true,
                 hardcoreChallengeType = HardcoreChallengeType.fromKey(o.optString("hardcoreChallengeType", "math")),
                 hardcoreCustomPhrase = o.optString("hardcoreCustomPhrase", "I choose focus over endless scrolling"),
                 focusUntilMillis = o.optLong("focusUntilMillis", 0L),
                 focusPresetId = o.optString("focusPresetId", ""),
-                focusHardMode = o.optBoolean("focusHardMode", false),
+                focusHardMode = true,
                 focusBlockedPackages = o.optJSONArray("focusBlockedPackages")?.toStringSet()
                     ?: Platform.entries.flatMap { it.nativePackages }.toSet(),
                 blockBoxActive = o.optBoolean("blockBoxActive", false),
@@ -272,9 +294,17 @@ class SettingsStore(context: Context) {
                 notificationShieldPlatforms = o.optJSONArray("notificationShieldPlatforms")?.toStringSet()
                     ?: Platform.primarySeven.map { it.key }.toSet(),
                 webBlockerEnabled = o.optBoolean("webBlockerEnabled", false),
-                webBlockerCategories = o.optJSONArray("webBlockerCategories")?.toStringSet()
-                    ?.mapNotNull { key -> WebBlockerCategory.entries.firstOrNull { it.jsonKey == key } }
-                    ?.toSet() ?: setOf(WebBlockerCategory.ADULT),
+                webBlockerCategories = run {
+                    val rawKeys = o.optJSONArray("webBlockerCategories")?.toStringSet()
+                    val parsed = rawKeys
+                        ?.mapNotNull { key -> WebBlockerCategory.entries.firstOrNull { it.jsonKey == key } }
+                        ?.toSet()
+                    when {
+                        parsed == null -> setOf(WebBlockerCategory.ADULT)
+                        parsed.isEmpty() && rawKeys.isNotEmpty() -> setOf(WebBlockerCategory.ADULT)
+                        else -> parsed
+                    }
+                },
                 webBlockerCustomDomains = o.optJSONArray("webBlockerCustomDomains")?.toStringSet() ?: emptySet(),
                 sleepEnabled = o.optBoolean("sleepEnabled", false),
                 sleepSchedule = o.optJSONArray("sleepSchedule")?.toSleepSchedule()
@@ -282,13 +312,16 @@ class SettingsStore(context: Context) {
                 sleepWindDownMinutes = o.optInt("sleepWindDownMinutes", 30),
                 sleepMorningLockEnabled = o.optBoolean("sleepMorningLockEnabled", false),
                 sleepMorningLockMinutes = o.optInt("sleepMorningLockMinutes", 30),
-                sleepStrictMode = o.optBoolean("sleepStrictMode", false),
+                sleepStrictMode = true,
                 sleepAllowedPackages = o.optJSONArray("sleepAllowedPackages")?.toStringSet()
                     ?: AppSettingsState().sleepAllowedPackages,
                 webRules = o.optJSONObject("webRules")?.toWebRules() ?: PlatformWebRules(),
                 igAccountSlots = o.optJSONArray("igAccountSlots")?.toIgSlots()
                     ?: listOf(InstagramAccountSlot(0, "Primary")),
                 activeIgSlotIndex = o.optInt("activeIgSlotIndex", 0),
+                cleanSocialOrder = Platform.normalizeOrder(
+                    o.optJSONArray("cleanSocialOrder")?.toStringList()?.mapNotNull { Platform.fromKey(it) }
+                ),
                 quickLaunchPlatforms = o.optJSONArray("quickLaunchPlatforms")?.toStringList()
                     ?.mapNotNull { Platform.fromKey(it) }
                     ?.takeIf { it.size == 4 }
@@ -315,6 +348,21 @@ class SettingsStore(context: Context) {
             put("webViewDarkMode", s.webViewDarkMode)
             put("dailyGoalMinutes", s.dailyGoalMinutes)
             put("platformDailyBudgets", JSONObject().apply { s.platformDailyBudgets.forEach { (k, v) -> put(k, v) } })
+            put("nativeAppTimers", JSONArray().apply {
+                s.nativeAppTimers.values.forEach { rule ->
+                    put(JSONObject().apply {
+                        put("packageName", rule.packageName)
+                        put("appLabel", rule.appLabel)
+                        put("enabled", rule.enabled)
+                        put("dailyLimitMinutes", rule.dailyLimitMinutes)
+                        put("sessionLimitMinutes", rule.sessionLimitMinutes)
+                        put("cooldownMinutes", rule.cooldownMinutes)
+                        put("maxDailyOpens", rule.maxDailyOpens)
+                        put("blockAllDay", rule.blockAllDay)
+                        put("strictMode", rule.strictMode)
+                    })
+                }
+            })
             put("hardcoreMode", s.hardcoreMode)
             put("hardcoreChallengeType", s.hardcoreChallengeType.key)
             put("hardcoreCustomPhrase", s.hardcoreCustomPhrase)
@@ -374,6 +422,7 @@ class SettingsStore(context: Context) {
                 }
             })
             put("activeIgSlotIndex", s.activeIgSlotIndex)
+            put("cleanSocialOrder", JSONArray(Platform.normalizeOrder(s.cleanSocialOrder).map { it.key }))
             put("quickLaunchPlatforms", JSONArray(s.quickLaunchPlatforms.map { it.key }))
             put("shortFormAllowanceMinutes", s.shortFormAllowanceMinutes)
             put("shortFormAllowanceUsedSeconds", s.shortFormAllowanceUsedSeconds)
@@ -431,6 +480,27 @@ class SettingsStore(context: Context) {
         return if (out.size == 7) out else ScheduleCalculator.defaultWeekSchedule()
     }
 
+    private fun JSONArray.toNativeAppTimers(): Map<String, NativeAppTimerRule> {
+        val out = linkedMapOf<String, NativeAppTimerRule>()
+        for (i in 0 until length()) {
+            val obj = optJSONObject(i) ?: continue
+            val pkg = obj.optString("packageName", "").trim()
+            if (pkg.isEmpty()) continue
+            out[pkg] = NativeAppTimerRule(
+                packageName = pkg,
+                appLabel = obj.optString("appLabel", pkg),
+                enabled = obj.optBoolean("enabled", true),
+                dailyLimitMinutes = obj.optInt("dailyLimitMinutes", 30).coerceIn(0, 480),
+                sessionLimitMinutes = obj.optInt("sessionLimitMinutes", 0).coerceIn(0, 180),
+                cooldownMinutes = obj.optInt("cooldownMinutes", 0).coerceIn(0, 180),
+                maxDailyOpens = obj.optInt("maxDailyOpens", 0).coerceIn(0, 200),
+                blockAllDay = obj.optBoolean("blockAllDay", false),
+                strictMode = true
+            )
+        }
+        return out
+    }
+
     private fun JSONArray.toIgSlots(): List<InstagramAccountSlot> {
         val out = mutableListOf<InstagramAccountSlot>()
         for (i in 0 until length()) {
@@ -446,12 +516,18 @@ class SettingsStore(context: Context) {
     private fun PlatformWebRules.toJson(): JSONObject = JSONObject().apply {
         put("igBlockReels", igBlockReels)
         put("igBlockExplore", igBlockExplore)
+        put("igFavoritesOnly", igFavoritesOnly)
         put("igBlockStories", igBlockStories)
         put("igBlockFeed", igBlockFeed)
         put("igBlockSaved", igBlockSaved)
         put("igBlockSuggested", igBlockSuggested)
         put("igBlockAds", igBlockAds)
         put("igBlockStoryAds", igBlockStoryAds)
+        put("igHideComments", igHideComments)
+        put("igHideCaptions", igHideCaptions)
+        put("igHideBottomNav", igHideBottomNav)
+        put("igCatchUpScrollWall", igCatchUpScrollWall)
+        put("igDmScrollLock", igDmScrollLock)
         put("igDmsOnly", igDmsOnly)
         put("igDismissUseAppBanner", igDismissUseAppBanner)
         put("igSessionBannerEnabled", igSessionBannerEnabled)
@@ -461,6 +537,19 @@ class SettingsStore(context: Context) {
         put("ytBackgroundPlay", ytBackgroundPlay)
         put("ytSearchOnly", ytSearchOnly)
         put("fbBlockReels", fbBlockReels)
+        put("fbBlockExplore", fbBlockExplore)
+        put("fbFavoritesOnly", fbFavoritesOnly)
+        put("fbBlockSuggested", fbBlockSuggested)
+        put("fbBlockAds", fbBlockAds)
+        put("fbBlockStoryAds", fbBlockStoryAds)
+        put("fbHideComments", fbHideComments)
+        put("fbHideCaptions", fbHideCaptions)
+        put("fbHideBottomNav", fbHideBottomNav)
+        put("fbCatchUpScrollWall", fbCatchUpScrollWall)
+        put("fbDmScrollLock", fbDmScrollLock)
+        put("fbBlockStories", fbBlockStories)
+        put("fbDmsOnly", fbDmsOnly)
+        put("fbSessionBannerEnabled", fbSessionBannerEnabled)
         put("fbHideHome", fbHideHome)
         put("fbHidePeople", fbHidePeople)
         put("fbHideMessenger", fbHideMessenger)
@@ -468,7 +557,6 @@ class SettingsStore(context: Context) {
         put("fbHideMarketplace", fbHideMarketplace)
         put("fbMarketplaceMode", fbMarketplaceMode)
         put("fbOnlyMyNetwork", fbOnlyMyNetwork)
-        put("fbBlockAds", fbBlockAds)
         put("ttDmsOnly", ttDmsOnly)
         put("ttBlockExplore", ttBlockExplore)
         put("ttBlockLive", ttBlockLive)
@@ -496,12 +584,18 @@ class SettingsStore(context: Context) {
     private fun JSONObject.toWebRules(): PlatformWebRules = PlatformWebRules(
         igBlockReels = optBoolean("igBlockReels", true),
         igBlockExplore = optBoolean("igBlockExplore", true),
+        igFavoritesOnly = optBoolean("igFavoritesOnly", false),
         igBlockStories = optBoolean("igBlockStories", false),
         igBlockFeed = optBoolean("igBlockFeed", false),
         igBlockSaved = optBoolean("igBlockSaved", false),
         igBlockSuggested = optBoolean("igBlockSuggested", true),
         igBlockAds = optBoolean("igBlockAds", true),
         igBlockStoryAds = optBoolean("igBlockStoryAds", true),
+        igHideComments = optBoolean("igHideComments", false),
+        igHideCaptions = optBoolean("igHideCaptions", false),
+        igHideBottomNav = optBoolean("igHideBottomNav", false),
+        igCatchUpScrollWall = optBoolean("igCatchUpScrollWall", true),
+        igDmScrollLock = optBoolean("igDmScrollLock", true),
         igDmsOnly = optBoolean("igDmsOnly", false),
         igDismissUseAppBanner = optBoolean("igDismissUseAppBanner", true),
         igSessionBannerEnabled = optBoolean("igSessionBannerEnabled", true),
@@ -511,6 +605,19 @@ class SettingsStore(context: Context) {
         ytBackgroundPlay = optBoolean("ytBackgroundPlay", true),
         ytSearchOnly = optBoolean("ytSearchOnly", false),
         fbBlockReels = optBoolean("fbBlockReels", true),
+        fbBlockExplore = optBoolean("fbBlockExplore", true),
+        fbFavoritesOnly = optBoolean("fbFavoritesOnly", false),
+        fbBlockSuggested = optBoolean("fbBlockSuggested", true),
+        fbBlockAds = optBoolean("fbBlockAds", true),
+        fbBlockStoryAds = optBoolean("fbBlockStoryAds", false),
+        fbHideComments = optBoolean("fbHideComments", false),
+        fbHideCaptions = optBoolean("fbHideCaptions", false),
+        fbHideBottomNav = optBoolean("fbHideBottomNav", false),
+        fbCatchUpScrollWall = optBoolean("fbCatchUpScrollWall", true),
+        fbDmScrollLock = optBoolean("fbDmScrollLock", true),
+        fbBlockStories = optBoolean("fbBlockStories", false),
+        fbDmsOnly = optBoolean("fbDmsOnly", false),
+        fbSessionBannerEnabled = optBoolean("fbSessionBannerEnabled", true),
         fbHideHome = optBoolean("fbHideHome", false),
         fbHidePeople = optBoolean("fbHidePeople", false),
         fbHideMessenger = optBoolean("fbHideMessenger", false),
@@ -518,7 +625,6 @@ class SettingsStore(context: Context) {
         fbHideMarketplace = optBoolean("fbHideMarketplace", false),
         fbMarketplaceMode = optBoolean("fbMarketplaceMode", false),
         fbOnlyMyNetwork = optBoolean("fbOnlyMyNetwork", false),
-        fbBlockAds = optBoolean("fbBlockAds", true),
         ttDmsOnly = optBoolean("ttDmsOnly", false),
         ttBlockExplore = optBoolean("ttBlockExplore", true),
         ttBlockLive = optBoolean("ttBlockLive", true),

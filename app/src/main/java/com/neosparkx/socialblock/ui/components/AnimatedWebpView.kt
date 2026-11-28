@@ -9,7 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
 
 /**
- * Renders animated .webp resources from res/raw/ using native API 32+ ImageDecoder + AnimatedImageDrawable.
+ * Renders animated .webp resources from res/raw/ using native API 28+ (Android 12+) ImageDecoder + AnimatedImageDrawable.
  */
 @Composable
 fun AnimatedWebpView(

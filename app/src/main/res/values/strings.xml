@@ -11,4 +11,7 @@
     <string name="widget_desc_tiktok">Quick access to TikTok</string>
     <string name="widget_desc_twitter">Quick access to X</string>
     <string name="widget_desc_youtube">Quick access to YouTube</string>
+    <string name="widget_desc_screen_time">Track today\'s social screen time, daily goal progress, and top distracting apps</string>
+    <string name="widget_desc_focus_timer">Start one-tap Focus sessions and monitor your live Focus countdown timer</string>
+    <string name="widget_desc_digital_wellbeing">All-in-one Digital Wellbeing summary: screen time, focus shield, blocks today, and sleep lock</string>
 </resources>

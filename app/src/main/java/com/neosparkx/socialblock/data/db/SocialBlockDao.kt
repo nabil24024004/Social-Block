@@ -107,6 +107,12 @@ interface SocialBlockDao {
     fun observeDailyBlocks(dateKey: String): Flow<Int>
 
     @Query(
+        "SELECT COALESCE(SUM(value), 0) FROM usage_events " +
+            "WHERE dateKey = :dateKey AND eventType IN ('reel_blocked', 'app_blocked', 'door_try')"
+    )
+    suspend fun getDailyBlocks(dateKey: String): Int
+
+    @Query(
         "SELECT COUNT(DISTINCT dateKey) FROM usage_events " +
             "WHERE eventType = 'web_seconds'"
     )
@@ -130,6 +136,9 @@ interface SocialBlockDao {
 
     @Query("SELECT COALESCE(SUM(durationMinutes), 0) FROM focus_sessions WHERE completed = 1")
     suspend fun getCompletedFocusMinutes(): Int
+
+    @Query("SELECT COALESCE(SUM(durationMinutes), 0) FROM focus_sessions WHERE dateKey = :dateKey AND completed = 1")
+    suspend fun getTodayFocusMinutes(dateKey: String): Int
 
     // --- Sleep Nights ---
     @Insert(onConflict = OnConflictStrategy.REPLACE)

@@ -2,6 +2,7 @@ package com.neosparkx.socialblock.blocker
 
 import android.Manifest
 import android.app.Activity
+import android.app.AlarmManager
 import android.app.AppOpsManager
 import android.app.admin.DevicePolicyManager
 import android.content.ComponentName
@@ -26,6 +27,7 @@ data class ServiceHealthSnapshot(
     val deviceAdminEnabled: Boolean,
     val notificationsGranted: Boolean,
     val batteryUnrestricted: Boolean,
+    val exactAlarmsGranted: Boolean,
     val vpnActive: Boolean
 ) {
     val mandatoryShieldsGranted: Boolean
@@ -43,7 +45,8 @@ data class ServiceHealthSnapshot(
             overlayGranted,
             deviceAdminEnabled,
             notificationsGranted,
-            batteryUnrestricted
+            batteryUnrestricted,
+            exactAlarmsGranted
         ).count { it }
 
     companion object {
@@ -56,6 +59,7 @@ data class ServiceHealthSnapshot(
             deviceAdminEnabled = false,
             notificationsGranted = false,
             batteryUnrestricted = false,
+            exactAlarmsGranted = false,
             vpnActive = false
         )
     }
@@ -101,6 +105,11 @@ object ServiceHealthChecker {
         val pm = context.getSystemService(PowerManager::class.java)
         val ignoringBattery = pm?.isIgnoringBatteryOptimizations(context.packageName) == true
 
+        val am = context.getSystemService(AlarmManager::class.java)
+        val exactAlarms = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            runCatching { am?.canScheduleExactAlarms() == true }.getOrDefault(false)
+        } else true
+
         return ServiceHealthSnapshot(
             appBlockerEnabled = masterAccessibilityOn && (enabledAccessibility.contains(appBlockerComp) || enabledAccessibility.contains(appBlockerShort)),
             nativeReelsShieldEnabled = masterAccessibilityOn && (enabledAccessibility.contains(reelsComp) || enabledAccessibility.contains(reelsShort)),
@@ -110,6 +119,7 @@ object ServiceHealthChecker {
             deviceAdminEnabled = adminActive,
             notificationsGranted = notifGranted,
             batteryUnrestricted = ignoringBattery,
+            exactAlarmsGranted = exactAlarms,
             vpnActive = WebBlockerVpnService.isRunning.value
         ).also { cachedSnapshot = it }
     }
@@ -199,6 +209,21 @@ object ServiceHealthChecker {
         }
     }
 
+    fun openExactAlarmSettings(context: Context) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val intent = Intent(
+                Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                Uri.parse("package:${context.packageName}")
+            ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            val opened = runCatching {
+                context.startActivity(intent)
+                true
+            }.getOrDefault(false)
+            if (opened) return
+        }
+        openAppDetailsSettings(context)
+    }
+
     fun openAppDetailsSettings(context: Context) {
         val intent = Intent(
             Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
@@ -206,4 +231,20 @@ object ServiceHealthChecker {
         ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         context.startActivity(intent)
     }
+
+    fun isAndroid12Family(sdkInt: Int = Build.VERSION.SDK_INT): Boolean =
+        sdkInt == Build.VERSION_CODES.S || sdkInt == Build.VERSION_CODES.S_V2
+
+    fun androidShortName(sdkInt: Int = Build.VERSION.SDK_INT): String = when (sdkInt) {
+        31 -> "Android 12"
+        32 -> "Android 12L"
+        33 -> "Android 13"
+        34 -> "Android 14"
+        35 -> "Android 15"
+        36 -> "Android 16"
+        else -> "Android"
+    }
+
+    fun androidVersionLabel(sdkInt: Int = Build.VERSION.SDK_INT): String =
+        "${androidShortName(sdkInt)} (API $sdkInt)"
 }

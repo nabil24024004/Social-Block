@@ -41,6 +41,7 @@ import com.neosparkx.socialblock.blocker.SleepScheduler
 import com.neosparkx.socialblock.blocker.WebBlockerVpnService
 import com.neosparkx.socialblock.data.SettingsStore
 import com.neosparkx.socialblock.model.Platform
+import com.neosparkx.socialblock.model.WebBlockerCategory
 import com.neosparkx.socialblock.ui.ActiveWebSession
 import com.neosparkx.socialblock.ui.MainShell
 import com.neosparkx.socialblock.ui.components.AnimatedWebpView
@@ -253,7 +254,14 @@ class MainActivity : ComponentActivity() {
             WebBlockerVpnService.stop(this)
             return
         }
-        application.settingsStore.update { it.copy(webBlockerEnabled = true) }
+        application.settingsStore.update { s ->
+            val cats = if (s.webBlockerCategories.isEmpty() && s.webBlockerCustomDomains.isEmpty()) {
+                setOf(WebBlockerCategory.ADULT)
+            } else {
+                s.webBlockerCategories
+            }
+            s.copy(webBlockerEnabled = true, webBlockerCategories = cats)
+        }
         val s = application.settingsStore.current
         application.domainFilter.updateActiveRules(s.webBlockerCategories, s.webBlockerCustomDomains)
 

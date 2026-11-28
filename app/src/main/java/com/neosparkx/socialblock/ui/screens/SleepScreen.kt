@@ -24,7 +24,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -38,7 +41,10 @@ import com.neosparkx.socialblock.model.AccountMode
 import com.neosparkx.socialblock.model.ThemeMode
 import com.neosparkx.socialblock.ui.adaptive.AdaptiveTwoPaneSection
 import com.neosparkx.socialblock.ui.adaptive.LocalAdaptiveWindowInfo
+import com.neosparkx.socialblock.ui.components.PendingStrictDisableAction
 import com.neosparkx.socialblock.ui.components.RuleToggleRow
+import com.neosparkx.socialblock.ui.components.StrictDisableChallengeDialog
+import com.neosparkx.socialblock.ui.components.StrictDisableChallengeEngine
 import com.neosparkx.socialblock.ui.glass.LiquidChip
 import com.neosparkx.socialblock.ui.glass.LiquidGlassCard
 import com.neosparkx.socialblock.ui.glass.LiquidIconButton
@@ -83,6 +89,16 @@ fun SleepScreen(
     val onAmbienceSub = if (useDarkAmbience) Color(0xFFB5B8C6) else SocialBlockColors.LightInkSecondary
     val primaryWindow = settings.sleepSchedule.firstOrNull { it.enabled } ?: settings.sleepSchedule.first()
     val readOnly = settings.accountMode == AccountMode.KID
+    var pendingStrictAction by androidx.compose.runtime.remember {
+        androidx.compose.runtime.mutableStateOf<PendingStrictDisableAction?>(null)
+    }
+    val requestStrictChallenge: (String, String, () -> Unit) -> Unit = { title, description, onConfirmed ->
+        pendingStrictAction = PendingStrictDisableAction(
+            title = title,
+            description = description,
+            onConfirmed = onConfirmed
+        )
+    }
 
     val adaptive = LocalAdaptiveWindowInfo.current
     LazyColumn(
@@ -113,8 +129,18 @@ fun SleepScreen(
                         LiquidToggle(
                             checked = settings.sleepEnabled,
                             onCheckedChange = { enabled ->
-                                onUpdateSettings { it.copy(sleepEnabled = enabled) }
-                                onScheduleChanged()
+                                if (settings.sleepEnabled && !enabled) {
+                                    requestStrictChallenge(
+                                        "Turn Off Sleep Shield",
+                                        "Turning off an active Sleep Shield requires a 5-minute wait and 10 math problems."
+                                    ) {
+                                        onUpdateSettings { it.copy(sleepEnabled = false) }
+                                        onScheduleChanged()
+                                    }
+                                } else {
+                                    onUpdateSettings { it.copy(sleepEnabled = enabled) }
+                                    onScheduleChanged()
+                                }
                             }
                         )
                     }
@@ -189,14 +215,35 @@ fun SleepScreen(
                                 textColor = onAmbience,
                                 enabled = !readOnly,
                                 onDelta = { delta ->
-                                    onUpdateSettings { s ->
-                                        s.copy(
-                                            sleepSchedule = s.sleepSchedule.map { w ->
-                                                w.copy(bedtimeMinutes = ((w.bedtimeMinutes + delta) % 1440 + 1440) % 1440)
-                                            }
-                                        )
+                                    val nextBedtime = ((primaryWindow.bedtimeMinutes + delta) % 1440 + 1440) % 1440
+                                    val applyChange = {
+                                        onUpdateSettings { s ->
+                                            s.copy(
+                                                sleepSchedule = s.sleepSchedule.map { w ->
+                                                    w.copy(bedtimeMinutes = ((w.bedtimeMinutes + delta) % 1440 + 1440) % 1440)
+                                                }
+                                            )
+                                        }
+                                        onScheduleChanged()
                                     }
-                                    onScheduleChanged()
+                                    val needsGuard = settings.sleepEnabled && (
+                                        sleepEval.phase != SleepPhase.AWAKE ||
+                                            StrictDisableChallengeEngine.isShorteningSleepWindow(
+                                                primaryWindow.bedtimeMinutes,
+                                                primaryWindow.wakeMinutes,
+                                                nextBedtime,
+                                                primaryWindow.wakeMinutes
+                                            )
+                                        )
+                                    if (needsGuard) {
+                                        requestStrictChallenge(
+                                            "Adjust Active Bedtime",
+                                            "Shortening or changing an active sleep window requires a 5-minute wait and 10 math problems.",
+                                            applyChange
+                                        )
+                                    } else {
+                                        applyChange()
+                                    }
                                 }
                             )
                             TimeAdjustCard(
@@ -207,14 +254,35 @@ fun SleepScreen(
                                 textColor = onAmbience,
                                 enabled = !readOnly,
                                 onDelta = { delta ->
-                                    onUpdateSettings { s ->
-                                        s.copy(
-                                            sleepSchedule = s.sleepSchedule.map { w ->
-                                                w.copy(wakeMinutes = ((w.wakeMinutes + delta) % 1440 + 1440) % 1440)
-                                            }
-                                        )
+                                    val nextWake = ((primaryWindow.wakeMinutes + delta) % 1440 + 1440) % 1440
+                                    val applyChange = {
+                                        onUpdateSettings { s ->
+                                            s.copy(
+                                                sleepSchedule = s.sleepSchedule.map { w ->
+                                                    w.copy(wakeMinutes = ((w.wakeMinutes + delta) % 1440 + 1440) % 1440)
+                                                }
+                                            )
+                                        }
+                                        onScheduleChanged()
                                     }
-                                    onScheduleChanged()
+                                    val needsGuard = settings.sleepEnabled && (
+                                        sleepEval.phase != SleepPhase.AWAKE ||
+                                            StrictDisableChallengeEngine.isShorteningSleepWindow(
+                                                primaryWindow.bedtimeMinutes,
+                                                primaryWindow.wakeMinutes,
+                                                primaryWindow.bedtimeMinutes,
+                                                nextWake
+                                            )
+                                        )
+                                    if (needsGuard) {
+                                        requestStrictChallenge(
+                                            "Adjust Active Wake-Up Time",
+                                            "Shortening or changing an active sleep window requires a 5-minute wait and 10 math problems.",
+                                            applyChange
+                                        )
+                                    } else {
+                                        applyChange()
+                                    }
                                 }
                             )
                         }
@@ -241,14 +309,25 @@ fun SleepScreen(
                                         LiquidIconButton(
                                             onClick = {
                                                 if (!readOnly) {
-                                                    onUpdateSettings { s ->
-                                                        s.copy(
-                                                            sleepSchedule = s.sleepSchedule.map {
-                                                                if (it.dayOfWeek == day.dayOfWeek) it.copy(enabled = !it.enabled) else it
-                                                            }
-                                                        )
+                                                    val toggleDay = {
+                                                        onUpdateSettings { s ->
+                                                            s.copy(
+                                                                sleepSchedule = s.sleepSchedule.map {
+                                                                    if (it.dayOfWeek == day.dayOfWeek) it.copy(enabled = !it.enabled) else it
+                                                                }
+                                                            )
+                                                        }
+                                                        onScheduleChanged()
                                                     }
-                                                    onScheduleChanged()
+                                                    if (day.enabled) {
+                                                        requestStrictChallenge(
+                                                            "Turn Off ${ScheduleCalculator.shortDayLabel(day.dayOfWeek)} Sleep Night",
+                                                            "Turning off an active sleep schedule day requires a 5-minute wait and 10 math problems.",
+                                                            toggleDay
+                                                        )
+                                                    } else {
+                                                        toggleDay()
+                                                    }
                                                 }
                                             },
                                             size = 38.dp,
@@ -290,8 +369,18 @@ fun SleepScreen(
                                                 label = if (mins == 0) "Off" else "${mins}m",
                                                 selected = settings.sleepWindDownMinutes == mins,
                                                 onClick = {
-                                                    onUpdateSettings { it.copy(sleepWindDownMinutes = mins) }
-                                                    onScheduleChanged()
+                                                    if (mins < settings.sleepWindDownMinutes) {
+                                                        requestStrictChallenge(
+                                                            if (mins == 0) "Turn Off Wind-Down Reminder" else "Reduce Wind-Down Reminder",
+                                                            "Turning off or reducing your Wind-Down Reminder requires a 5-minute wait and 10 math problems."
+                                                        ) {
+                                                            onUpdateSettings { it.copy(sleepWindDownMinutes = mins) }
+                                                            onScheduleChanged()
+                                                        }
+                                                    } else if (mins != settings.sleepWindDownMinutes) {
+                                                        onUpdateSettings { it.copy(sleepWindDownMinutes = mins) }
+                                                        onScheduleChanged()
+                                                    }
                                                 }
                                             )
                                         }
@@ -302,8 +391,18 @@ fun SleepScreen(
                                         subtitle = "Keep distracting apps paused for ${settings.sleepMorningLockMinutes}m after wake-up",
                                         checked = settings.sleepMorningLockEnabled
                                     ) { v ->
-                                        onUpdateSettings { it.copy(sleepMorningLockEnabled = v) }
-                                        onScheduleChanged()
+                                        if (settings.sleepMorningLockEnabled && !v) {
+                                            requestStrictChallenge(
+                                                "Turn Off Morning Calm Lock",
+                                                "Disabling Morning Calm Lock requires a 5-minute wait and 10 math problems."
+                                            ) {
+                                                onUpdateSettings { it.copy(sleepMorningLockEnabled = false) }
+                                                onScheduleChanged()
+                                            }
+                                        } else {
+                                            onUpdateSettings { it.copy(sleepMorningLockEnabled = v) }
+                                            onScheduleChanged()
+                                        }
                                     }
                                     if (settings.sleepMorningLockEnabled) {
                                         Spacer(Modifier.height(8.dp))
@@ -315,17 +414,22 @@ fun SleepScreen(
                                                 LiquidChip(
                                                     label = "${mins}m",
                                                     selected = settings.sleepMorningLockMinutes == mins,
-                                                    onClick = { onUpdateSettings { it.copy(sleepMorningLockMinutes = mins) } }
+                                                    onClick = {
+                                                        if (mins < settings.sleepMorningLockMinutes) {
+                                                            requestStrictChallenge(
+                                                                "Reduce Morning Calm Lock",
+                                                                "Shortening Morning Calm Lock requires a 5-minute wait and 10 math problems."
+                                                            ) {
+                                                                onUpdateSettings { it.copy(sleepMorningLockMinutes = mins) }
+                                                            }
+                                                        } else if (mins != settings.sleepMorningLockMinutes) {
+                                                            onUpdateSettings { it.copy(sleepMorningLockMinutes = mins) }
+                                                        }
+                                                    }
                                                 )
                                             }
                                         }
                                     }
-                                    Spacer(Modifier.height(8.dp))
-                                    RuleToggleRow(
-                                        title = "Strict Sleep Lock",
-                                        subtitle = "Require Hard Mode challenge to unlock any non-essential app at night",
-                                        checked = settings.sleepStrictMode
-                                    ) { v -> onUpdateSettings { it.copy(sleepStrictMode = v) } }
                                 }
                             }
                         }
@@ -333,6 +437,13 @@ fun SleepScreen(
                 )
             }
         }
+
+    pendingStrictAction?.let { action ->
+        StrictDisableChallengeDialog(
+            action = action,
+            onDismiss = { pendingStrictAction = null }
+        )
+    }
 }
 
 @Composable

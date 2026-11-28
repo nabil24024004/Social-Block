@@ -11,4 +11,7 @@
     <string name="widget_desc_tiktok">Acesso rápido ao TikTok</string>
     <string name="widget_desc_twitter">Acesso rápido ao X</string>
     <string name="widget_desc_youtube">Acesso rápido ao YouTube</string>
+    <string name="widget_desc_screen_time">Acompanhe seu tempo de tela social hoje, o progresso da meta e os apps mais usados</string>
+    <string name="widget_desc_focus_timer">Inicie sessões de Foco com um toque e acompanhe o cronômetro ao vivo</string>
+    <string name="widget_desc_digital_wellbeing">Resumo de Bem-estar digital: tempo de tela, escudo de foco, bloqueios hoje e modo sono</string>
 </resources>

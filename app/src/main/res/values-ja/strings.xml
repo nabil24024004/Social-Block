@@ -11,4 +11,7 @@
     <string name="widget_desc_tiktok">TikTokをすぐに開く</string>
     <string name="widget_desc_twitter">Xをすぐに開く</string>
     <string name="widget_desc_youtube">YouTubeをすぐに開く</string>
+    <string name="widget_desc_screen_time">今日のSNS利用時間、目標の進捗、上位アプリを確認</string>
+    <string name="widget_desc_focus_timer">ワンタップで集中セッションを開始し、カウントダウンを表示</string>
+    <string name="widget_desc_digital_wellbeing">デジタルウェルビーイング概要：利用時間、集中シールド、ブロック数、睡眠ロック</string>
 </resources>

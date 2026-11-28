@@ -33,12 +33,14 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import java.text.NumberFormat
 import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,10 +53,15 @@ import com.neosparkx.socialblock.blocker.DomainFilter
 import com.neosparkx.socialblock.data.AppSettingsState
 import com.neosparkx.socialblock.model.FocusPreset
 import com.neosparkx.socialblock.model.HardcoreChallengeType
+import com.neosparkx.socialblock.model.NativeAppTimerRule
+import com.neosparkx.socialblock.model.Platform
 import com.neosparkx.socialblock.model.WebBlockerCategory
 import com.neosparkx.socialblock.ui.adaptive.AdaptiveTwoPaneSection
 import com.neosparkx.socialblock.ui.adaptive.LocalAdaptiveWindowInfo
+import com.neosparkx.socialblock.ui.components.NativeAppTimersSection
+import com.neosparkx.socialblock.ui.components.PendingStrictDisableAction
 import com.neosparkx.socialblock.ui.components.RuleToggleRow
+import com.neosparkx.socialblock.ui.components.StrictDisableChallengeDialog
 import com.neosparkx.socialblock.ui.glass.GlassPillBadge
 import com.neosparkx.socialblock.ui.glass.LiquidButton
 import com.neosparkx.socialblock.ui.glass.LiquidButtonStyle
@@ -96,8 +103,30 @@ fun BlockingScreen(
     } else 0
 
     var customMinutes by remember { mutableIntStateOf(45) }
-    var customHardMode by remember { mutableStateOf(settings.hardcoreMode) }
     var newDomainInput by remember { mutableStateOf("") }
+    var pendingStrictAction by remember { mutableStateOf<PendingStrictDisableAction?>(null) }
+    val requestStrictChallenge: (String, String, () -> Unit) -> Unit = { title, description, onConfirmed ->
+        pendingStrictAction = PendingStrictDisableAction(
+            title = title,
+            description = description,
+            onConfirmed = onConfirmed
+        )
+    }
+    fun guardedShieldToggle(label: String, currentlyOn: Boolean, next: Boolean, apply: (Boolean) -> Unit) {
+        if (currentlyOn && !next) {
+            requestStrictChallenge(
+                "Turn Off $label",
+                "Turning off an active blocking shield requires a 5-minute wait and 10 math problems."
+            ) { apply(false) }
+        } else {
+            apply(next)
+        }
+    }
+    val filterRulesVersion by domainFilter.rulesVersion.collectAsState()
+    val numberFormat = remember { NumberFormat.getIntegerInstance() }
+    val activeDomainCount = remember(filterRulesVersion, settings.webBlockerCategories, settings.webBlockerCustomDomains) {
+        domainFilter.getActiveDomainCount()
+    }
 
     val adaptive = LocalAdaptiveWindowInfo.current
     LazyColumn(
@@ -156,7 +185,21 @@ fun BlockingScreen(
                             )
                         }
                         LiquidButton(
-                            onClick = { if (blockBoxActive) onStopBlockBox() else onStopFocus() },
+                            onClick = {
+                                if (blockBoxActive) {
+                                    requestStrictChallenge(
+                                        "Unlock Block Box Early",
+                                        "Unlocking an active Block Box requires a 5-minute wait and 10 math problems.",
+                                        onStopBlockBox
+                                    )
+                                } else {
+                                    requestStrictChallenge(
+                                        "End Focus Shield Early",
+                                        "Ending an active Focus session requires a 5-minute wait and 10 math problems.",
+                                        onStopFocus
+                                    )
+                                }
+                            },
                             style = LiquidButtonStyle.SecondaryGlass,
                             height = 42.dp
                         ) {
@@ -185,7 +228,7 @@ fun BlockingScreen(
                         LiquidGlassCard(
                             modifier = Modifier.width(172.dp),
                             cornerRadius = 24.dp,
-                            onClick = { onStartFocus(preset.durationMinutes, preset.id, customHardMode) }
+                            onClick = { onStartFocus(preset.durationMinutes, preset.id, true) }
                         ) {
                             Image(
                                 painter = painterResource(preset.artworkRes),
@@ -244,19 +287,6 @@ fun BlockingScreen(
                                 valueRange = 15f..360f,
                                 stepSize = 5f
                             )
-                            Spacer(Modifier.height(10.dp))
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(Icons.Rounded.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(18.dp))
-                                    Spacer(Modifier.width(8.dp))
-                                    Text("Hard Mode Challenge", style = MaterialTheme.typography.bodyMedium)
-                                }
-                                LiquidToggle(checked = customHardMode, onCheckedChange = { customHardMode = it })
-                            }
                             Spacer(Modifier.height(12.dp))
                             LiquidGlassSubCard(
                                 modifier = Modifier.fillMaxWidth(),
@@ -301,8 +331,15 @@ fun BlockingScreen(
                             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                 LiquidButton(
                                     onClick = {
-                                        if (focusActive) onStopFocus()
-                                        else onStartFocus(customMinutes, "custom", customHardMode)
+                                        if (focusActive) {
+                                            requestStrictChallenge(
+                                                "End Focus Shield Early",
+                                                "Ending an active Focus session requires a 5-minute wait and 10 math problems.",
+                                                onStopFocus
+                                            )
+                                        } else {
+                                            onStartFocus(customMinutes, "custom", true)
+                                        }
                                     },
                                     style = if (focusActive || blockBoxActive) LiquidButtonStyle.SecondaryGlass else LiquidButtonStyle.Accent,
                                     height = 48.dp,
@@ -316,8 +353,15 @@ fun BlockingScreen(
                                 }
                                 LiquidButton(
                                     onClick = {
-                                        if (blockBoxActive) onStopBlockBox()
-                                        else onStartBlockBox(customMinutes)
+                                        if (blockBoxActive) {
+                                            requestStrictChallenge(
+                                                "Unlock Block Box Early",
+                                                "Unlocking an active Block Box requires a 5-minute wait and 10 math problems.",
+                                                onStopBlockBox
+                                            )
+                                        } else {
+                                            onStartBlockBox(customMinutes)
+                                        }
                                     },
                                     style = if (blockBoxActive) LiquidButtonStyle.Accent else LiquidButtonStyle.SecondaryGlass,
                                     height = 48.dp,
@@ -346,6 +390,12 @@ fun BlockingScreen(
                     ) {
                         Column(modifier = Modifier.padding(18.dp)) {
                             Text("Hard Mode Unlock Friction", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                text = "Choose the challenge always required for emergency unlocks across timers, Focus & Sleep Lock.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                             Spacer(Modifier.height(10.dp))
                             FlowRow(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -356,7 +406,14 @@ fun BlockingScreen(
                                         label = type.title,
                                         selected = settings.hardcoreChallengeType == type,
                                         onClick = {
-                                            onUpdateSettings { it.copy(hardcoreChallengeType = type) }
+                                            if (type != settings.hardcoreChallengeType) {
+                                                requestStrictChallenge(
+                                                    "Change Hard Mode Challenge",
+                                                    "Changing Hard Mode unlock friction from ${settings.hardcoreChallengeType.title} to ${type.title} requires a 5-minute wait and 10 math problems."
+                                                ) {
+                                                    onUpdateSettings { it.copy(hardcoreChallengeType = type) }
+                                                }
+                                            }
                                         }
                                     )
                                 }
@@ -383,7 +440,7 @@ fun BlockingScreen(
                                         Text("Local DNS Web Blocker", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                                         Text(
                                             text = if (vpnActive) {
-                                                "Active • ${domainFilter.getActiveDomainCount()} domains • $vpnBlockedCount blocked"
+                                                "Active • ${numberFormat.format(activeDomainCount)} domains • $vpnBlockedCount blocked"
                                             } else {
                                                 "On-device DNS filter (zero external VPN servers)"
                                             },
@@ -392,7 +449,21 @@ fun BlockingScreen(
                                         )
                                     }
                                 }
-                                LiquidToggle(checked = vpnActive, onCheckedChange = onToggleDnsVpn)
+                                LiquidToggle(
+                                    checked = vpnActive,
+                                    onCheckedChange = { next ->
+                                        if (vpnActive && !next) {
+                                            requestStrictChallenge(
+                                                "Turn Off Local DNS Blocker",
+                                                "Disabling the on-device DNS web blocker requires a 5-minute wait and 10 math problems."
+                                            ) {
+                                                onToggleDnsVpn(false)
+                                            }
+                                        } else {
+                                            onToggleDnsVpn(next)
+                                        }
+                                    }
+                                )
                             }
 
                             Spacer(Modifier.height(14.dp))
@@ -402,13 +473,31 @@ fun BlockingScreen(
                             ) {
                                 WebBlockerCategory.entries.forEach { cat ->
                                     val selected = cat in settings.webBlockerCategories
+                                    val presetCount = remember(filterRulesVersion, cat) {
+                                        domainFilter.getPresetCount(cat)
+                                    }
+                                    val countLabel = if (cat == WebBlockerCategory.ADULT && presetCount >= 1000) {
+                                        "${numberFormat.format(presetCount)}+"
+                                    } else {
+                                        numberFormat.format(presetCount)
+                                    }
                                     LiquidChip(
-                                        label = "${cat.title} (${domainFilter.getPresetCount(cat)})",
+                                        label = "${cat.title} ($countLabel)",
                                         selected = selected,
                                         onClick = {
-                                            onUpdateSettings { s ->
-                                                val next = if (selected) s.webBlockerCategories - cat else s.webBlockerCategories + cat
-                                                s.copy(webBlockerCategories = next)
+                                            if (selected) {
+                                                requestStrictChallenge(
+                                                    "Turn Off ${cat.title} Filter",
+                                                    "Disabling ${cat.title} DNS blocking requires a 5-minute wait and 10 math problems."
+                                                ) {
+                                                    onUpdateSettings { s ->
+                                                        s.copy(webBlockerCategories = s.webBlockerCategories - cat)
+                                                    }
+                                                }
+                                            } else {
+                                                onUpdateSettings { s ->
+                                                    s.copy(webBlockerCategories = s.webBlockerCategories + cat)
+                                                }
                                             }
                                         }
                                     )
@@ -424,7 +513,7 @@ fun BlockingScreen(
                                 OutlinedTextField(
                                     value = newDomainInput,
                                     onValueChange = { newDomainInput = it },
-                                    placeholder = { Text("Add custom domain (e.g. reddit.com)") },
+                                    placeholder = { Text("Add custom domain (e.g. example.com)") },
                                     singleLine = true,
                                     shape = RoundedCornerShape(16.dp),
                                     modifier = Modifier.weight(1f)
@@ -453,7 +542,12 @@ fun BlockingScreen(
                                     settings.webBlockerCustomDomains.sorted().forEach { domain ->
                                         GlassPillBadge(
                                             onClick = {
-                                                onUpdateSettings { s -> s.copy(webBlockerCustomDomains = s.webBlockerCustomDomains - domain) }
+                                                requestStrictChallenge(
+                                                    "Unblock $domain",
+                                                    "Removing $domain from your DNS blocklist requires a 5-minute wait and 10 math problems."
+                                                ) {
+                                                    onUpdateSettings { s -> s.copy(webBlockerCustomDomains = s.webBlockerCustomDomains - domain) }
+                                                }
                                             }
                                         ) {
                                             Text(domain, style = MaterialTheme.typography.labelSmall)
@@ -466,6 +560,47 @@ fun BlockingScreen(
                     }
                 },
                 right = {
+                    // Detailed Native App Timers & Controls (daily caps, session limits, cooldowns, launch caps)
+                    NativeAppTimersSection(
+                        settings = settings,
+                        onUpsertTimer = { rule ->
+                            onUpdateSettings { s ->
+                                val platform = Platform.fromPackage(rule.packageName)
+                                val updatedBudgets = if (platform != null) {
+                                    s.platformDailyBudgets + (platform.key to if (rule.enabled) rule.dailyLimitMinutes else 0)
+                                } else {
+                                    s.platformDailyBudgets
+                                }
+                                val updatedBlocked = if (rule.enabled && rule.blockAllDay) {
+                                    s.blockedNativePackages + rule.packageName
+                                } else {
+                                    s.blockedNativePackages - rule.packageName
+                                }
+                                s.copy(
+                                    nativeAppTimers = s.nativeAppTimers + (rule.packageName to rule),
+                                    platformDailyBudgets = updatedBudgets,
+                                    blockedNativePackages = updatedBlocked
+                                )
+                            }
+                        },
+                        onRemoveTimer = { pkg ->
+                            onUpdateSettings { s ->
+                                val platform = Platform.fromPackage(pkg)
+                                val updatedBudgets = if (platform != null) {
+                                    s.platformDailyBudgets - platform.key
+                                } else {
+                                    s.platformDailyBudgets
+                                }
+                                s.copy(
+                                    nativeAppTimers = s.nativeAppTimers - pkg,
+                                    platformDailyBudgets = updatedBudgets,
+                                    blockedNativePackages = s.blockedNativePackages - pkg
+                                )
+                            }
+                        },
+                        onRequestStrictChallenge = requestStrictChallenge
+                    )
+
                     // Native Short-Form Shield + Notification Shield
                     LiquidGlassCard(
                         modifier = Modifier.fillMaxWidth(),
@@ -482,32 +617,52 @@ fun BlockingScreen(
                                 title = "Enable Native Short-Form Blocker",
                                 subtitle = "Auto-exit Reels, Shorts, Spotlight & FYP inside native apps",
                                 checked = settings.nativeShieldEnabled
-                            ) { v -> onUpdateSettings { it.copy(nativeShieldEnabled = v) } }
+                            ) { v ->
+                                guardedShieldToggle("Native Short-Form Blocker", settings.nativeShieldEnabled, v) { next ->
+                                    onUpdateSettings { it.copy(nativeShieldEnabled = next) }
+                                }
+                            }
 
                             if (settings.nativeShieldEnabled) {
                                 RuleToggleRow("Instagram Reels", "Back out of native Reels player", settings.nativeIgBlockReels) { v ->
-                                    onUpdateSettings { it.copy(nativeIgBlockReels = v) }
+                                    guardedShieldToggle("Instagram Reels Shield", settings.nativeIgBlockReels, v) { next ->
+                                        onUpdateSettings { it.copy(nativeIgBlockReels = next) }
+                                    }
                                 }
                                 RuleToggleRow("Instagram Explore", "Block Explore search grid", settings.nativeIgBlockExplore) { v ->
-                                    onUpdateSettings { it.copy(nativeIgBlockExplore = v) }
+                                    guardedShieldToggle("Instagram Explore Shield", settings.nativeIgBlockExplore, v) { next ->
+                                        onUpdateSettings { it.copy(nativeIgBlockExplore = next) }
+                                    }
                                 }
                                 RuleToggleRow("Instagram 'All Caught Up'", "Stop scrolling when suggested feed starts", settings.nativeIgCaughtUp) { v ->
-                                    onUpdateSettings { it.copy(nativeIgCaughtUp = v) }
+                                    guardedShieldToggle("Instagram 'All Caught Up'", settings.nativeIgCaughtUp, v) { next ->
+                                        onUpdateSettings { it.copy(nativeIgCaughtUp = next) }
+                                    }
                                 }
                                 RuleToggleRow("YouTube Shorts", "Exit native YouTube Shorts immediately", settings.nativeYtBlockShorts) { v ->
-                                    onUpdateSettings { it.copy(nativeYtBlockShorts = v) }
+                                    guardedShieldToggle("YouTube Shorts Shield", settings.nativeYtBlockShorts, v) { next ->
+                                        onUpdateSettings { it.copy(nativeYtBlockShorts = next) }
+                                    }
                                 }
                                 RuleToggleRow("TikTok For You / Live / Shop", "Block native TikTok distraction tabs", settings.nativeTtBlockFyp) { v ->
-                                    onUpdateSettings { it.copy(nativeTtBlockFyp = v, nativeTtBlockLive = v, nativeTtBlockShop = v) }
+                                    guardedShieldToggle("TikTok Distraction Shield", settings.nativeTtBlockFyp, v) { next ->
+                                        onUpdateSettings { it.copy(nativeTtBlockFyp = next, nativeTtBlockLive = next, nativeTtBlockShop = next) }
+                                    }
                                 }
                                 RuleToggleRow("Snapchat Spotlight & Discover", "Keep native Snapchat focused on Chats", settings.nativeSnapBlockSpotlight) { v ->
-                                    onUpdateSettings { it.copy(nativeSnapBlockSpotlight = v, nativeSnapBlockDiscover = v) }
+                                    guardedShieldToggle("Snapchat Spotlight Shield", settings.nativeSnapBlockSpotlight, v) { next ->
+                                        onUpdateSettings { it.copy(nativeSnapBlockSpotlight = next, nativeSnapBlockDiscover = next) }
+                                    }
                                 }
                                 RuleToggleRow("Facebook Reels", "Auto-exit native Facebook Reels tab & player", settings.nativeFbBlockReels) { v ->
-                                    onUpdateSettings { it.copy(nativeFbBlockReels = v) }
+                                    guardedShieldToggle("Facebook Reels Shield", settings.nativeFbBlockReels, v) { next ->
+                                        onUpdateSettings { it.copy(nativeFbBlockReels = next) }
+                                    }
                                 }
                                 RuleToggleRow("X / Twitter For You & Explore", "Block native X algorithmic tabs", settings.nativeTwBlockForYou) { v ->
-                                    onUpdateSettings { it.copy(nativeTwBlockForYou = v, nativeTwBlockExplore = v) }
+                                    guardedShieldToggle("X / Twitter Shield", settings.nativeTwBlockForYou, v) { next ->
+                                        onUpdateSettings { it.copy(nativeTwBlockForYou = next, nativeTwBlockExplore = next) }
+                                    }
                                 }
                             }
 
@@ -522,11 +677,22 @@ fun BlockingScreen(
                                 title = "Redirect Social Notifications",
                                 subtitle = "Rewrite native social alerts to open safely inside SocialBlock",
                                 checked = settings.notificationShieldEnabled
-                            ) { v -> onUpdateSettings { it.copy(notificationShieldEnabled = v) } }
+                            ) { v ->
+                                guardedShieldToggle("Notification Shield", settings.notificationShieldEnabled, v) { next ->
+                                    onUpdateSettings { it.copy(notificationShieldEnabled = next) }
+                                }
+                            }
                         }
                     }
                 }
             )
         }
+    }
+
+    pendingStrictAction?.let { action ->
+        StrictDisableChallengeDialog(
+            action = action,
+            onDismiss = { pendingStrictAction = null }
+        )
     }
 }

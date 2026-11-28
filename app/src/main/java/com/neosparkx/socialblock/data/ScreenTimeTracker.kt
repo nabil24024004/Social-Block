@@ -82,6 +82,16 @@ data class ScreenTimeSnapshot(
 }
 
 /**
+ * Real-time per-package native app usage stats for Native App Timers enforcement & UI.
+ */
+data class NativePackageUsageToday(
+    val packageName: String,
+    val todaySeconds: Int,
+    val todayOpens: Int,
+    val currentSessionSeconds: Int
+)
+
+/**
  * Pure value representation of an Android [UsageEvents.Event] for deterministic unit testing.
  */
 internal data class RawUsageEvent(
@@ -320,6 +330,145 @@ object ScreenTimeTracker {
             isScreenInteractive = screenInteractive
         )
         return agg.todayPlatformSeconds[platform] ?: 0
+    }
+
+    /**
+     * Queries exact today foreground seconds, launch/open count, and current continuous session
+     * duration for ANY set of native Android packages (social apps, games, browsers, etc.).
+     */
+    fun queryTodayUsageForPackages(
+        context: Context,
+        packages: Set<String>,
+        nowMs: Long = System.currentTimeMillis(),
+        zoneId: ZoneId = ZoneId.systemDefault()
+    ): Map<String, NativePackageUsageToday> {
+        if (packages.isEmpty() || !hasUsageAccess(context)) return emptyMap()
+        val usm = context.getSystemService(UsageStatsManager::class.java) ?: return emptyMap()
+        val pm = context.getSystemService(PowerManager::class.java)
+        val screenInteractive = pm?.isInteractive ?: true
+        val startOfDayMs = Instant.ofEpochMilli(nowMs).atZone(zoneId).toLocalDate()
+            .atStartOfDay(zoneId).toInstant().toEpochMilli()
+        val queryStartMs = (startOfDayMs - PRE_WINDOW_LOOKBACK_MS).coerceAtLeast(0L)
+        val rawEvents = readRawUsageEvents(usm, queryStartMs, nowMs)
+        return aggregatePackagesUsageToday(
+            events = rawEvents,
+            targetPackages = packages,
+            startOfDayMs = startOfDayMs,
+            nowMs = nowMs,
+            isScreenInteractive = screenInteractive
+        )
+    }
+
+    /**
+     * Pure, deterministic per-package usage aggregator computing today's total foreground seconds,
+     * debounced open/launch count (new session starts separated by >= 15s), and active continuous
+     * session seconds for the currently foreground app.
+     */
+    internal fun aggregatePackagesUsageToday(
+        events: List<RawUsageEvent>,
+        targetPackages: Set<String>,
+        startOfDayMs: Long,
+        nowMs: Long,
+        isScreenInteractive: Boolean
+    ): Map<String, NativePackageUsageToday> {
+        if (targetPackages.isEmpty()) return emptyMap()
+
+        val totalMsByPkg = mutableMapOf<String, Long>()
+        val opensByPkg = mutableMapOf<String, Int>()
+        val lastEndedMsByPkg = mutableMapOf<String, Long>()
+        val activeStarts = mutableMapOf<String, Long>()
+        val activeActivities = mutableMapOf<String, MutableSet<String>>()
+
+        fun credit(pkg: String, rawStartMs: Long, rawEndMs: Long) {
+            if (pkg !in targetPackages) return
+            val clampedEnd = min(rawEndMs, nowMs)
+            val start = maxOf(rawStartMs, startOfDayMs)
+            if (clampedEnd <= start) return
+            val duration = (clampedEnd - start).coerceAtMost(MAX_SINGLE_SESSION_MS)
+            totalMsByPkg[pkg] = (totalMsByPkg[pkg] ?: 0L) + duration
+            lastEndedMsByPkg[pkg] = clampedEnd
+        }
+
+        fun closeAll(atMs: Long) {
+            if (activeStarts.isEmpty()) return
+            for ((pkg, startMs) in activeStarts) {
+                credit(pkg, startMs, atMs)
+            }
+            activeStarts.clear()
+            activeActivities.clear()
+        }
+
+        for (ev in events) {
+            val ts = ev.timestampMs
+            when (ev.eventType) {
+                EVT_SCREEN_NON_INTERACTIVE,
+                EVT_KEYGUARD_SHOWN,
+                EVT_DEVICE_SHUTDOWN -> closeAll(ts)
+
+                EVT_ACTIVITY_RESUMED -> {
+                    val pkg = ev.packageName
+                    if (pkg in targetPackages) {
+                        val wasAlreadyActive = pkg in activeStarts
+                        val others = activeStarts.keys.filter { it != pkg }
+                        for (other in others) {
+                            activeStarts.remove(other)?.let { credit(other, it, ts) }
+                            activeActivities.remove(other)
+                        }
+                        if (!wasAlreadyActive) {
+                            activeStarts[pkg] = ts
+                            if (ts >= startOfDayMs) {
+                                val prevEnded = lastEndedMsByPkg[pkg] ?: 0L
+                                // Debounce brief app return within 15s (e.g. camera/share picker) as the same open
+                                if (prevEnded == 0L || ts - prevEnded >= 15_000L) {
+                                    opensByPkg[pkg] = (opensByPkg[pkg] ?: 0) + 1
+                                }
+                            }
+                        }
+                        val cls = ev.className ?: "_default"
+                        activeActivities.getOrPut(pkg) { mutableSetOf() }.add(cls)
+                    } else if (pkg.isNotEmpty() && !isTransientOverlayPackage(pkg)) {
+                        closeAll(ts)
+                    }
+                }
+
+                EVT_ACTIVITY_PAUSED,
+                EVT_ACTIVITY_STOPPED -> {
+                    val pkg = ev.packageName
+                    if (pkg in activeStarts) {
+                        val cls = ev.className
+                        val set = activeActivities[pkg]
+                        if (cls != null && set != null) {
+                            set.remove(cls)
+                            if (set.isEmpty()) {
+                                activeStarts.remove(pkg)?.let { credit(pkg, it, ts) }
+                                activeActivities.remove(pkg)
+                            }
+                        } else {
+                            activeStarts.remove(pkg)?.let { credit(pkg, it, ts) }
+                            activeActivities.remove(pkg)
+                        }
+                    }
+                }
+            }
+        }
+
+        val currentSessionSecByPkg = mutableMapOf<String, Int>()
+        if (isScreenInteractive) {
+            for ((pkg, startMs) in activeStarts) {
+                val activeDurMs = (nowMs - startMs).coerceIn(0L, MAX_SINGLE_SESSION_MS)
+                currentSessionSecByPkg[pkg] = (activeDurMs / 1000L).toInt()
+                credit(pkg, startMs, nowMs)
+            }
+        }
+
+        return targetPackages.associateWith { pkg ->
+            NativePackageUsageToday(
+                packageName = pkg,
+                todaySeconds = ((totalMsByPkg[pkg] ?: 0L) / 1000L).toInt(),
+                todayOpens = opensByPkg[pkg] ?: 0,
+                currentSessionSeconds = currentSessionSecByPkg[pkg] ?: 0
+            )
+        }
     }
 
     private fun readRawUsageEvents(

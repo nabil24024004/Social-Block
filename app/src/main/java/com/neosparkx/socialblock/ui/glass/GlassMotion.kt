@@ -12,6 +12,7 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.changedToUp
+import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.unit.IntSize
 import kotlinx.coroutines.coroutineScope
@@ -155,8 +156,12 @@ suspend fun PointerInputScope.detectLiquidSliderGestures(
             while (true) {
                 val event = awaitPointerEvent(pass = PointerEventPass.Initial)
                 val change = event.changes.firstOrNull { it.id == down.id }
-                if (change == null || change.changedToUp() || !change.pressed) {
-                    if (change != null) lastX = change.position.x
+                if (change == null || change.changedToUpIgnoreConsumed() || !change.pressed) {
+                    if (change != null) {
+                        lastX = change.position.x
+                        // Consume lift event so taps/drags on LiquidToggle/LiquidSlider never leak to clickable parent cards.
+                        change.consume()
+                    }
                     endedNormally = true
                     break
                 }

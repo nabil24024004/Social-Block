@@ -1,9 +1,14 @@
 package com.neosparkx.socialblock.ui.screens
 
+import android.os.SystemClock
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -14,6 +19,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
@@ -22,13 +29,31 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import com.neosparkx.socialblock.data.AppSettingsState
+import com.neosparkx.socialblock.model.AccountMode
 import com.neosparkx.socialblock.model.Platform
 import com.neosparkx.socialblock.ui.adaptive.LocalAdaptiveWindowInfo
 import com.neosparkx.socialblock.ui.glass.GlassPillBadge
@@ -37,23 +62,128 @@ import com.neosparkx.socialblock.ui.glass.LiquidIconButton
 import com.neosparkx.socialblock.ui.glass.LiquidSlider
 import com.neosparkx.socialblock.ui.glass.LiquidToggle
 import com.neosparkx.socialblock.ui.theme.SocialBlockColors
+import kotlinx.coroutines.delay
 
 @Composable
 fun WebAppsScreen(
     settings: AppSettingsState,
     onOpenPlatform: (Platform) -> Unit,
     onOpenPlatformRules: (Platform) -> Unit,
+    onReorderPlatforms: (List<Platform>) -> Unit,
+    onReorderingDragActive: (Boolean) -> Unit = {},
     onToggleWebDarkMode: (Boolean) -> Unit,
     onToggleClassicIcons: (Boolean) -> Unit,
     onUpdateShortFormAllowance: (Int) -> Unit
 ) {
     val adaptive = LocalAdaptiveWindowInfo.current
+    val density = LocalDensity.current
+    val haptics = LocalHapticFeedback.current
+
+    val orderedPlatforms = remember(settings.cleanSocialOrder) {
+        Platform.normalizeOrder(settings.cleanSocialOrder)
+    }
+    val canReorder = settings.accountMode != AccountMode.KID
+    var draggedPlatform by remember { mutableStateOf<Platform?>(null) }
+    var dragOffsetX by remember { mutableFloatStateOf(0f) }
+    var dragOffsetY by remember { mutableFloatStateOf(0f) }
+    var lastDragEndUptimeMs by remember { mutableLongStateOf(0L) }
+    val rowHeightsPx = remember { mutableMapOf<Platform, Int>() }
+    val rowWidthsPx = remember { mutableMapOf<Platform, Int>() }
+    val listState = rememberLazyListState()
+    val latestOrderedPlatforms by rememberUpdatedState(orderedPlatforms)
+    val latestOnReorderPlatforms by rememberUpdatedState(onReorderPlatforms)
+    val latestOnReorderingDragActive by rememberUpdatedState(onReorderingDragActive)
+
+    LaunchedEffect(canReorder) {
+        if (!canReorder && draggedPlatform != null) {
+            draggedPlatform = null
+            dragOffsetX = 0f
+            dragOffsetY = 0f
+            latestOnReorderingDragActive(false)
+        }
+    }
+
+    DisposableEffect(Unit) {
+        onDispose { latestOnReorderingDragActive(false) }
+    }
+
+    // Smooth viewport edge auto-scroll while holding and dragging on single-column phones
+    LaunchedEffect(draggedPlatform, adaptive.useTwoPaneLayout) {
+        val active = draggedPlatform ?: return@LaunchedEffect
+        if (adaptive.useTwoPaneLayout) return@LaunchedEffect
+        val edgeZonePx = with(density) { 80.dp.toPx() }
+        val maxStepPerFrame = with(density) { 10.dp.toPx() }
+        val spacingPx = with(density) { 12.dp.toPx() }
+        val defaultRowHeightPx = with(density) { 86.dp.toPx() }
+        while (draggedPlatform == active) {
+            val info = listState.layoutInfo
+            val item = info.visibleItemsInfo.firstOrNull { it.key == active.key }
+            if (item != null) {
+                val visualStart = item.offset + dragOffsetY
+                val visualEnd = visualStart + item.size
+                val scrollDelta = when {
+                    visualEnd > info.viewportEndOffset - edgeZonePx && listState.canScrollForward -> {
+                        val ratio = ((visualEnd - (info.viewportEndOffset - edgeZonePx)) / edgeZonePx)
+                            .coerceIn(0.25f, 1.5f)
+                        maxStepPerFrame * ratio
+                    }
+                    visualStart < info.viewportStartOffset + edgeZonePx && listState.canScrollBackward -> {
+                        val ratio = (((info.viewportStartOffset + edgeZonePx) - visualStart) / edgeZonePx)
+                            .coerceIn(0.25f, 1.5f)
+                        -maxStepPerFrame * ratio
+                    }
+                    else -> 0f
+                }
+                if (scrollDelta != 0f) {
+                    val consumed = listState.scrollBy(scrollDelta)
+                    if (consumed != 0f) {
+                        dragOffsetY += consumed
+                        var curList = latestOrderedPlatforms
+                        var curIdx = curList.indexOf(active)
+                        val stepPx = ((rowHeightsPx[active]?.toFloat() ?: defaultRowHeightPx) + spacingPx)
+                            .coerceAtLeast(1f)
+                        while (dragOffsetY > stepPx * 0.52f && curIdx in 0 until curList.lastIndex) {
+                            val firstIdx = listState.firstVisibleItemIndex
+                            val firstOff = listState.firstVisibleItemScrollOffset
+                            curList = Platform.moveInOrder(curList, curIdx, curIdx + 1)
+                            latestOnReorderPlatforms(curList)
+                            if (curIdx <= 1) listState.requestScrollToItem(firstIdx, firstOff)
+                            dragOffsetY -= stepPx
+                            curIdx += 1
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        }
+                        while (dragOffsetY < -stepPx * 0.52f && curIdx > 0) {
+                            val firstIdx = listState.firstVisibleItemIndex
+                            val firstOff = listState.firstVisibleItemScrollOffset
+                            curList = Platform.moveInOrder(curList, curIdx, curIdx - 1)
+                            latestOnReorderPlatforms(curList)
+                            if (curIdx <= 1) listState.requestScrollToItem(firstIdx, firstOff)
+                            dragOffsetY += stepPx
+                            curIdx -= 1
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        }
+                    }
+                }
+            }
+            delay(16L)
+        }
+    }
+
+    val isDraggingAny = draggedPlatform != null
+    val safeOpenPlatform: (Platform) -> Unit = { p ->
+        if (draggedPlatform == null && SystemClock.uptimeMillis() - lastDragEndUptimeMs > 280L) {
+            onOpenPlatform(p)
+        }
+    }
+
     LazyColumn(
+        state = listState,
+        userScrollEnabled = !isDraggingAny,
         modifier = Modifier.fillMaxSize(),
         contentPadding = adaptive.screenContentPadding,
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        item {
+        item(key = "header") {
             Column {
                 Text(
                     text = "Sanitized Web Apps",
@@ -62,27 +192,138 @@ fun WebAppsScreen(
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    text = "Use your favorite platforms without Reels, Shorts, Spotlight, ads, or infinite algorithmic traps.",
+                    text = when {
+                        isDraggingAny -> "Dragging app — drop anywhere to place. Syncs with Home."
+                        canReorder -> "Use your favorite platforms without Reels, Shorts, ads, or traps. Hold & drag any card to reorder."
+                        else -> "Use your favorite platforms without Reels, Shorts, Spotlight, ads, or infinite algorithmic traps."
+                    },
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = if (isDraggingAny) SocialBlockColors.Accent else MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontWeight = if (isDraggingAny) FontWeight.Medium else FontWeight.Normal
                 )
             }
         }
 
         if (adaptive.useTwoPaneLayout) {
-            val rows = Platform.entries.chunked(2)
+            val colSpacingPx = with(density) { 14.dp.toPx() }
+            val rowSpacingPx = with(density) { 12.dp.toPx() }
+            val defaultRowHeightPx = with(density) { 86.dp.toPx() }
+            val defaultRowWidthPx = with(density) { 360.dp.toPx() }
+            val rows = orderedPlatforms.chunked(2)
             items(rows, key = { pair -> pair.joinToString("_") { it.key } }) { pair ->
+                val rowHasDragged = pair.any { it == draggedPlatform }
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .zIndex(if (rowHasDragged) 20f else 0f),
                     horizontalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     pair.forEach { platform ->
+                        val isDragged = draggedPlatform == platform
+                        val cardScale by animateFloatAsState(
+                            targetValue = if (isDragged) 1.035f else 1f,
+                            animationSpec = spring(
+                                dampingRatio = Spring.DampingRatioMediumBouncy,
+                                stiffness = Spring.StiffnessMediumLow
+                            ),
+                            label = "webGridDragScale"
+                        )
+                        val cardAlpha by animateFloatAsState(
+                            targetValue = if (isDraggingAny && !isDragged) 0.78f else 1f,
+                            animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                            label = "webGridDragAlpha"
+                        )
+                        val holdDragModifier = if (canReorder) {
+                            Modifier.pointerInput(platform, canReorder) {
+                                detectDragGesturesAfterLongPress(
+                                    onDragStart = {
+                                        draggedPlatform = platform
+                                        dragOffsetX = 0f
+                                        dragOffsetY = 0f
+                                        latestOnReorderingDragActive(true)
+                                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    },
+                                    onDrag = { change, dragAmount ->
+                                        change.consume()
+                                        dragOffsetX += dragAmount.x
+                                        dragOffsetY += dragAmount.y
+                                        var curList = latestOrderedPlatforms
+                                        var curIdx = curList.indexOf(platform)
+                                        val stepX = ((rowWidthsPx[platform]?.toFloat() ?: defaultRowWidthPx) + colSpacingPx).coerceAtLeast(1f)
+                                        val stepY = ((rowHeightsPx[platform]?.toFloat() ?: defaultRowHeightPx) + rowSpacingPx).coerceAtLeast(1f)
+                                        while (dragOffsetX > stepX * 0.52f && curIdx in 0 until curList.lastIndex) {
+                                            curList = Platform.moveInOrder(curList, curIdx, curIdx + 1)
+                                            latestOnReorderPlatforms(curList)
+                                            dragOffsetX -= stepX
+                                            curIdx += 1
+                                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        }
+                                        while (dragOffsetX < -stepX * 0.52f && curIdx > 0) {
+                                            curList = Platform.moveInOrder(curList, curIdx, curIdx - 1)
+                                            latestOnReorderPlatforms(curList)
+                                            dragOffsetX += stepX
+                                            curIdx -= 1
+                                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        }
+                                        while (dragOffsetY > stepY * 0.52f && curIdx + 2 <= curList.lastIndex) {
+                                            curList = Platform.moveInOrder(curList, curIdx, curIdx + 2)
+                                            latestOnReorderPlatforms(curList)
+                                            dragOffsetY -= stepY
+                                            curIdx += 2
+                                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        }
+                                        while (dragOffsetY < -stepY * 0.52f && curIdx - 2 >= 0) {
+                                            curList = Platform.moveInOrder(curList, curIdx, curIdx - 2)
+                                            latestOnReorderPlatforms(curList)
+                                            dragOffsetY += stepY
+                                            curIdx -= 2
+                                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        }
+                                    },
+                                    onDragEnd = {
+                                        lastDragEndUptimeMs = SystemClock.uptimeMillis()
+                                        draggedPlatform = null
+                                        dragOffsetX = 0f
+                                        dragOffsetY = 0f
+                                        latestOnReorderingDragActive(false)
+                                        haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
+                                    },
+                                    onDragCancel = {
+                                        lastDragEndUptimeMs = SystemClock.uptimeMillis()
+                                        draggedPlatform = null
+                                        dragOffsetX = 0f
+                                        dragOffsetY = 0f
+                                        latestOnReorderingDragActive(false)
+                                    }
+                                )
+                            }
+                        } else Modifier
+
                         WebAppPlatformCard(
                             platform = platform,
                             settings = settings,
-                            onOpenPlatform = onOpenPlatform,
+                            isDragged = isDragged,
+                            onOpenPlatform = safeOpenPlatform,
                             onOpenPlatformRules = onOpenPlatformRules,
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier
+                                .weight(1f)
+                                .zIndex(if (isDragged) 20f else 0f)
+                                .onGloballyPositioned {
+                                    rowWidthsPx[platform] = it.size.width
+                                    rowHeightsPx[platform] = it.size.height
+                                }
+                                .then(holdDragModifier)
+                                .graphicsLayer {
+                                    alpha = cardAlpha
+                                    scaleX = cardScale
+                                    scaleY = cardScale
+                                    if (isDragged) {
+                                        translationX = dragOffsetX
+                                        translationY = dragOffsetY
+                                        shadowElevation = 20.dp.toPx()
+                                        shape = RoundedCornerShape(24.dp)
+                                    }
+                                }
                         )
                     }
                     if (pair.size == 1) {
@@ -91,19 +332,114 @@ fun WebAppsScreen(
                 }
             }
         } else {
-            items(Platform.entries, key = { it.key }) { platform ->
+            val spacingPx = with(density) { 12.dp.toPx() }
+            val defaultRowHeightPx = with(density) { 86.dp.toPx() }
+            itemsIndexed(orderedPlatforms, key = { _, p -> p.key }) { _, platform ->
+                val isDragged = draggedPlatform == platform
+                val cardScale by animateFloatAsState(
+                    targetValue = if (isDragged) 1.035f else 1f,
+                    animationSpec = spring(
+                        dampingRatio = Spring.DampingRatioMediumBouncy,
+                        stiffness = Spring.StiffnessMediumLow
+                    ),
+                    label = "webListDragScale"
+                )
+                val cardAlpha by animateFloatAsState(
+                    targetValue = if (isDraggingAny && !isDragged) 0.78f else 1f,
+                    animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                    label = "webListDragAlpha"
+                )
+                val holdDragModifier = if (canReorder) {
+                    Modifier.pointerInput(platform, canReorder) {
+                        detectDragGesturesAfterLongPress(
+                            onDragStart = {
+                                draggedPlatform = platform
+                                dragOffsetY = 0f
+                                latestOnReorderingDragActive(true)
+                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                            },
+                            onDrag = { change, dragAmount ->
+                                change.consume()
+                                dragOffsetY += dragAmount.y
+                                var curList = latestOrderedPlatforms
+                                var curIdx = curList.indexOf(platform)
+                                val stepPx = ((rowHeightsPx[platform]?.toFloat() ?: defaultRowHeightPx) + spacingPx)
+                                    .coerceAtLeast(1f)
+                                while (dragOffsetY > stepPx * 0.52f && curIdx in 0 until curList.lastIndex) {
+                                    val firstIdx = listState.firstVisibleItemIndex
+                                    val firstOff = listState.firstVisibleItemScrollOffset
+                                    curList = Platform.moveInOrder(curList, curIdx, curIdx + 1)
+                                    latestOnReorderPlatforms(curList)
+                                    if (curIdx <= 1) listState.requestScrollToItem(firstIdx, firstOff)
+                                    dragOffsetY -= stepPx
+                                    curIdx += 1
+                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                }
+                                while (dragOffsetY < -stepPx * 0.52f && curIdx > 0) {
+                                    val firstIdx = listState.firstVisibleItemIndex
+                                    val firstOff = listState.firstVisibleItemScrollOffset
+                                    curList = Platform.moveInOrder(curList, curIdx, curIdx - 1)
+                                    latestOnReorderPlatforms(curList)
+                                    if (curIdx <= 1) listState.requestScrollToItem(firstIdx, firstOff)
+                                    dragOffsetY += stepPx
+                                    curIdx -= 1
+                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                }
+                            },
+                            onDragEnd = {
+                                lastDragEndUptimeMs = SystemClock.uptimeMillis()
+                                draggedPlatform = null
+                                dragOffsetY = 0f
+                                latestOnReorderingDragActive(false)
+                                haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
+                            },
+                            onDragCancel = {
+                                lastDragEndUptimeMs = SystemClock.uptimeMillis()
+                                draggedPlatform = null
+                                dragOffsetY = 0f
+                                latestOnReorderingDragActive(false)
+                            }
+                        )
+                    }
+                } else Modifier
+
                 WebAppPlatformCard(
                     platform = platform,
                     settings = settings,
-                    onOpenPlatform = onOpenPlatform,
+                    isDragged = isDragged,
+                    onOpenPlatform = safeOpenPlatform,
                     onOpenPlatformRules = onOpenPlatformRules,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .then(
+                            if (!isDragged) {
+                                Modifier.animateItem(
+                                    placementSpec = spring(
+                                        dampingRatio = Spring.DampingRatioNoBouncy,
+                                        stiffness = Spring.StiffnessMediumLow
+                                    )
+                                )
+                            } else Modifier
+                        )
+                        .zIndex(if (isDragged) 20f else 0f)
+                        .onGloballyPositioned { rowHeightsPx[platform] = it.size.height }
+                        .then(holdDragModifier)
+                        .graphicsLayer {
+                            alpha = cardAlpha
+                            scaleX = cardScale
+                            scaleY = cardScale
+                            if (isDragged) {
+                                translationY = dragOffsetY
+                                shadowElevation = 20.dp.toPx()
+                                shape = RoundedCornerShape(24.dp)
+                            }
+                        }
                 )
             }
         }
 
         // Global WebView Settings Card
-        item {
+        item(key = "webview_prefs") {
             LiquidGlassCard(
                 modifier = Modifier.fillMaxWidth(),
                 cornerRadius = 26.dp
@@ -172,6 +508,7 @@ fun WebAppsScreen(
 private fun WebAppPlatformCard(
     platform: Platform,
     settings: AppSettingsState,
+    isDragged: Boolean,
     onOpenPlatform: (Platform) -> Unit,
     onOpenPlatformRules: (Platform) -> Unit,
     modifier: Modifier = Modifier
@@ -181,6 +518,8 @@ private fun WebAppPlatformCard(
     LiquidGlassCard(
         modifier = modifier,
         cornerRadius = 24.dp,
+        elevated = isDragged,
+        accentRim = isDragged,
         onClick = { onOpenPlatform(platform) }
     ) {
         Row(
@@ -208,7 +547,8 @@ private fun WebAppPlatformCard(
                         text = platform.displayName,
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
-                        maxLines = 1
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                     if (nativeBlocked) {
                         GlassPillBadge(accent = true) {
@@ -227,7 +567,9 @@ private fun WebAppPlatformCard(
                 Text(
                     text = summary,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
             Spacer(Modifier.width(8.dp))
@@ -291,9 +633,10 @@ private fun buildActiveRulesSummary(platform: Platform, s: AppSettingsState): St
         }
         Platform.FACEBOOK -> {
             if (r.fbBlockReels) tags += "No Reels"
+            if (r.fbDmsOnly) tags += "Messages Only"
             if (r.fbMarketplaceMode) tags += "Marketplace Only"
             if (r.fbBlockAds) tags += "No Ads"
-            if (r.fbOnlyMyNetwork) tags += "Network Only"
+            if (r.fbBlockSuggested) tags += "No Suggested"
         }
         Platform.LINKEDIN -> {
             if (r.liBlockNews) tags += "No News"
