@@ -88,6 +88,7 @@ class BlockedAppActivity : ComponentActivity() {
     private var hardModeState = mutableStateOf(true)
     private var platformKeyState = mutableStateOf("")
     private var remainingMinutesState = mutableIntStateOf(0)
+    private var startInChallengeState = mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -109,6 +110,7 @@ class BlockedAppActivity : ComponentActivity() {
             val hardMode by hardModeState
             val platformKey by platformKeyState
             val remainingMinutes by remainingMinutesState
+            val startInChallenge by startInChallengeState
             val platform = Platform.fromKey(platformKey) ?: Platform.fromPackage(blockedPkg)
 
             SocialBlockTheme(themeMode = ThemeMode.DARK) {
@@ -124,6 +126,7 @@ class BlockedAppActivity : ComponentActivity() {
                     reason = reason,
                     hardMode = hardMode,
                     remainingMinutes = remainingMinutes,
+                    startInChallenge = startInChallenge,
                     challengeType = settings?.hardcoreChallengeType ?: HardcoreChallengeType.MATH,
                     customPhrase = settings?.hardcoreCustomPhrase ?: "I choose focus over endless scrolling",
                     useClassicIcons = settings?.useClassicIcons ?: false,
@@ -155,6 +158,11 @@ class BlockedAppActivity : ComponentActivity() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        isVisible = true
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
@@ -163,12 +171,23 @@ class BlockedAppActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        isVisible = true
         // If an OEM (e.g. Samsung Labs "Multi window for all apps") forced BlockedAppActivity into
         // split screen or pop-up view, immediately collapse multi-window and relaunch fullscreen.
         if (isInMultiWindowMode) {
             AppBlockerService.requestCollapseMultiWindow()
             finishAndRemoveTask()
         }
+    }
+
+    override fun onStop() {
+        isVisible = false
+        super.onStop()
+    }
+
+    override fun onDestroy() {
+        isVisible = false
+        super.onDestroy()
     }
 
     override fun onMultiWindowModeChanged(isInMultiWindowMode: Boolean, newConfig: Configuration) {
@@ -187,6 +206,7 @@ class BlockedAppActivity : ComponentActivity() {
         hardModeState.value = true
         platformKeyState.value = src.getStringExtra(EXTRA_PLATFORM_KEY).orEmpty()
         remainingMinutesState.intValue = src.getIntExtra(EXTRA_REMAINING_MINUTES, 0)
+        startInChallengeState.value = src.getBooleanExtra(EXTRA_START_IN_CHALLENGE, false)
     }
 
     private fun returnToLauncher() {
@@ -199,11 +219,16 @@ class BlockedAppActivity : ComponentActivity() {
     }
 
     companion object {
+        @Volatile
+        var isVisible: Boolean = false
+            private set
+
         const val EXTRA_PACKAGE = "extra_blocked_package"
         const val EXTRA_REASON = "extra_blocked_reason"
         const val EXTRA_HARD_MODE = "extra_hard_mode"
         const val EXTRA_PLATFORM_KEY = "extra_platform_key"
         const val EXTRA_REMAINING_MINUTES = "extra_remaining_minutes"
+        const val EXTRA_START_IN_CHALLENGE = "extra_start_in_challenge"
 
         const val REASON_SLEEP = "sleep"
         const val REASON_MORNING_LOCK = "morning_lock"
@@ -225,6 +250,7 @@ private fun BlockedOverlayScreen(
     reason: String,
     hardMode: Boolean,
     remainingMinutes: Int,
+    startInChallenge: Boolean,
     challengeType: HardcoreChallengeType,
     customPhrase: String,
     useClassicIcons: Boolean,
@@ -233,7 +259,7 @@ private fun BlockedOverlayScreen(
     onVerifyPin: (String) -> Boolean,
     onUnlockPostMode: () -> Unit
 ) {
-    var showChallenge by remember { mutableStateOf(false) }
+    var showChallenge by remember(blockedPackage, startInChallenge) { mutableStateOf(startInChallenge) }
 
     val (badgeLabel, headline, bodyText) = when (reason) {
         BlockedAppActivity.REASON_SLEEP -> Triple(
