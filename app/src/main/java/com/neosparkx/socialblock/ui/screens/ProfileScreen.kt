@@ -1195,7 +1195,7 @@ private fun AboutAndDeveloperCard(
                         fontWeight = FontWeight.SemiBold
                     )
                     Text(
-                        text = "Version ${BuildConfig.VERSION_NAME} (Build ${BuildConfig.VERSION_CODE}) • Android 12+",
+                        text = "Version ${BuildConfig.VERSION_NAME}",
                         style = MaterialTheme.typography.bodySmall,
                         color = onSurfaceVar
                     )
@@ -1383,12 +1383,12 @@ private fun AboutAndDeveloperCard(
             )
             Spacer(Modifier.height(6.dp))
             Text(
-                text = "NeosparkX",
+                text = "NeoSparkX",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
             )
             Text(
-                text = "Built & designed by Abrar Nabil • 100% on-device privacy",
+                text = "By Abrar Nabil",
                 style = MaterialTheme.typography.bodySmall,
                 color = onSurfaceVar
             )
@@ -1417,14 +1417,14 @@ private fun AboutAndDeveloperCard(
                 DeveloperInfoRow(
                     icon = Icons.Rounded.PrivacyTip,
                     label = "Privacy Policy",
-                    value = "100% On-Device • Zero Data Collected",
+                    value = "On-Device • Zero Data Collected",
                     onClick = { openUrl("https://github.com/nabil24024004/Social-Block/blob/main/PRIVACY_POLICY.md") }
                 )
             }
 
             Spacer(Modifier.height(14.dp))
             Text(
-                text = "SocialBlock v${BuildConfig.VERSION_NAME} • Build ${BuildConfig.VERSION_CODE} • Built by NeosparkX",
+                text = "SocialBlock v${BuildConfig.VERSION_NAME} • Built by NeosparkX",
                 style = MaterialTheme.typography.labelSmall,
                 color = onSurfaceVar,
                 textAlign = TextAlign.Center,
