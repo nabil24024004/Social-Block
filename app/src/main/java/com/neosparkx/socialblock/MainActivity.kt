@@ -18,6 +18,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -30,6 +31,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
@@ -40,6 +42,9 @@ import com.neosparkx.socialblock.blocker.ServiceHealthChecker
 import com.neosparkx.socialblock.blocker.SleepScheduler
 import com.neosparkx.socialblock.blocker.WebBlockerVpnService
 import com.neosparkx.socialblock.data.SettingsStore
+import com.neosparkx.socialblock.i18n.AppI18n
+import com.neosparkx.socialblock.i18n.LocalAppLanguage
+import com.neosparkx.socialblock.i18n.tr
 import com.neosparkx.socialblock.model.Platform
 import com.neosparkx.socialblock.model.WebBlockerCategory
 import com.neosparkx.socialblock.ui.ActiveWebSession
@@ -74,22 +79,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun attachBaseContext(newBase: Context) {
-        val savedLocale = runCatching {
-            val raw = newBase.getSharedPreferences(SettingsStore.PREFS_NAME, Context.MODE_PRIVATE)
-                .getString("settings_state_v1", null)
-            if (raw != null) org.json.JSONObject(raw).optString("appLocale", "") else ""
-        }.getOrDefault("")
-
-        if (savedLocale.isNotBlank()) {
-            val locale = Locale.forLanguageTag(savedLocale)
-            Locale.setDefault(locale)
-            val config = Configuration(newBase.resources.configuration)
-            config.setLocale(locale)
-            config.setLayoutDirection(locale)
-            super.attachBaseContext(newBase.createConfigurationContext(config))
-        } else {
-            super.attachBaseContext(newBase)
-        }
+        super.attachBaseContext(AppI18n.wrapContext(newBase))
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -128,25 +118,32 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
+            val activeLang = remember(settings.appLocale) {
+                AppI18n.resolveTagFromCode(settings.appLocale)
+            }
+            CompositionLocalProvider(
+                LocalAppLanguage provides activeLang,
+                LocalLayoutDirection provides AppI18n.layoutDirection(activeLang)
+            ) {
             SocialBlockTheme(themeMode = settings.themeMode) {
                 val isDark = com.neosparkx.socialblock.ui.theme.LocalSocialBlockPalette.current.isDark
                 val view = LocalView.current
                 SideEffect {
                     val controller = WindowCompat.getInsetsController(window, view)
-                    controller.isAppearanceLightStatusBars = !isDark && !showSplash
-                    controller.isAppearanceLightNavigationBars = !isDark && !showSplash
+                    controller.isAppearanceLightStatusBars = !isDark
+                    controller.isAppearanceLightNavigationBars = !isDark
                 }
                 when {
                     showSplash -> {
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .background(Color.Black),
+                                .background(if (isDark) Color.Black else Color.White),
                             contentAlignment = Alignment.Center
                         ) {
                             AnimatedWebpView(
-                                rawResId = R.raw.sl_intro,
-                                contentDescription = "SocialBlock Intro",
+                                rawResId = if (isDark) R.raw.sl_intro else R.raw.sl_intro_light,
+                                contentDescription = tr("SocialBlock Intro"),
                                 modifier = Modifier.size(260.dp)
                             )
                         }
@@ -200,13 +197,19 @@ class MainActivity : ComponentActivity() {
                                 handleVpnToggle(enable)
                             },
                             onChangeLocale = { code ->
-                                application.settingsStore.update { it.copy(appLocale = code) }
+                                application.settingsStore.updateSync { it.copy(appLocale = code) }
+                                AppI18n.setLanguage(application, code)
+                                application.refreshNotificationChannels()
+                                runCatching {
+                                    com.neosparkx.socialblock.widget.refreshAllSocialBlockWidgets(application)
+                                }
                                 recreate()
                             },
                             onReplayOnboarding = { replayOnboarding = true }
                         )
                     }
                 }
+            }
             }
         }
     }

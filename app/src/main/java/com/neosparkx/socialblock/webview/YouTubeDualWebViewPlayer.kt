@@ -1,5 +1,7 @@
 package com.neosparkx.socialblock.webview
 
+import com.neosparkx.socialblock.i18n.AppI18n
+
 import android.app.Activity
 import android.app.PictureInPictureParams
 import android.net.Uri
@@ -97,7 +99,7 @@ fun YouTubeDualWebViewPlayer(
     var hasSearched by remember { mutableStateOf(!rules.ytSearchOnly || !initialUrl.isNullOrBlank()) }
     var watchUrl by remember { mutableStateOf<String?>(initialUrl?.takeIf { it.contains("/watch") }) }
     var watchMinimized by remember { mutableStateOf(false) }
-    var watchTitle by remember { mutableStateOf("YouTube Video") }
+    var watchTitle by remember { mutableStateOf(AppI18n.tr("YouTube Video")) }
     var bgAudioEnabled by remember { mutableStateOf(rules.ytBackgroundPlay) }
     var sleepTimerMinutesLeft by remember { mutableIntStateOf(0) }
     var showSleepTimerSheet by remember { mutableStateOf(false) }
@@ -215,7 +217,7 @@ fun YouTubeDualWebViewPlayer(
                         onClose()
                     }
                 }) {
-                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = Color.White)
+                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = AppI18n.tr("Back"), tint = Color.White)
                 }
                 Image(
                     painter = painterResource(
@@ -228,7 +230,7 @@ fun YouTubeDualWebViewPlayer(
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    text = if (watchUrl != null && !watchMinimized) watchTitle else "YouTube • No Shorts",
+                    text = if (watchUrl != null && !watchMinimized) watchTitle else AppI18n.tr("YouTube • No Shorts"),
                     style = MaterialTheme.typography.titleSmall,
                     color = Color.White,
                     maxLines = 1,
@@ -240,21 +242,21 @@ fun YouTubeDualWebViewPlayer(
                 IconButton(onClick = {
                     bgAudioEnabled = !bgAudioEnabled
                     if (bgAudioEnabled) {
-                        YouTubePlaybackService.startOrUpdate(context, watchTitle, "YouTube • SocialBlock", true)
+                        YouTubePlaybackService.startOrUpdate(context, watchTitle, AppI18n.tr("YouTube • SocialBlock"), true)
                     } else {
                         YouTubePlaybackService.stop(context)
                     }
                 }) {
                     Icon(
                         imageVector = Icons.Rounded.Headphones,
-                        contentDescription = "Background Audio",
+                        contentDescription = AppI18n.tr("Background Audio"),
                         tint = if (bgAudioEnabled) SocialBlockColors.Sky else Color(0xFF8A8F9B)
                     )
                 }
                 IconButton(onClick = { showSleepTimerSheet = true }) {
                     Icon(
                         painter = painterResource(R.drawable.yt_sleep),
-                        contentDescription = "Sleep Timer",
+                        contentDescription = AppI18n.tr("Sleep Timer"),
                         tint = if (sleepTimerMinutesLeft > 0) SocialBlockColors.Sky else Color.White,
                         modifier = Modifier.size(20.dp)
                     )
@@ -270,20 +272,20 @@ fun YouTubeDualWebViewPlayer(
                     }) {
                         Icon(
                             painter = painterResource(R.drawable.yt_pip),
-                            contentDescription = "Picture-in-Picture",
+                            contentDescription = AppI18n.tr("Picture-in-Picture"),
                             tint = Color.White,
                             modifier = Modifier.size(20.dp)
                         )
                     }
                 }
                 IconButton(onClick = onOpenPlatformRules) {
-                    Icon(Icons.Rounded.Tune, contentDescription = "YouTube Rules", tint = Color.White)
+                    Icon(Icons.Rounded.Tune, contentDescription = AppI18n.tr("YouTube Rules"), tint = Color.White)
                 }
                 IconButton(onClick = {
                     YouTubePlaybackService.stop(context)
                     onClose()
                 }) {
-                    Icon(painter = painterResource(R.drawable.yt_close), contentDescription = "Close", tint = Color.White, modifier = Modifier.size(20.dp))
+                    Icon(painter = painterResource(R.drawable.yt_close), contentDescription = AppI18n.tr("Close"), tint = Color.White, modifier = Modifier.size(20.dp))
                 }
             }
         }
@@ -316,13 +318,13 @@ fun YouTubeDualWebViewPlayer(
                     )
                     Spacer(Modifier.height(16.dp))
                     Text(
-                        text = "Search-Only YouTube",
+                        text = AppI18n.tr("Search-Only YouTube"),
                         style = MaterialTheme.typography.headlineSmall,
                         color = Color.White
                     )
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        text = "Zero home feed, zero Shorts, zero rabbit holes.",
+                        text = AppI18n.tr("Zero home feed, zero Shorts, zero rabbit holes."),
                         style = MaterialTheme.typography.bodyMedium,
                         color = Color(0xFF9EA3AE)
                     )
@@ -330,7 +332,7 @@ fun YouTubeDualWebViewPlayer(
                     OutlinedTextField(
                         value = searchQuery,
                         onValueChange = { searchQuery = it },
-                        placeholder = { Text("Search for a specific video or topic...") },
+                        placeholder = { Text(AppI18n.tr("Search for a specific video or topic...")) },
                         singleLine = true,
                         leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
@@ -345,7 +347,7 @@ fun YouTubeDualWebViewPlayer(
                         style = LiquidButtonStyle.Accent,
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("Search YouTube", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                        Text(AppI18n.tr("Search YouTube"), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                     }
                 }
             } else {
@@ -373,11 +375,11 @@ fun YouTubeDualWebViewPlayer(
                                     watchUrl = url
                                     watchMinimized = false
                                     if (bgAudioEnabled) {
-                                        YouTubePlaybackService.startOrUpdate(ctx, watchTitle, "YouTube • SocialBlock", true)
+                                        YouTubePlaybackService.startOrUpdate(ctx, watchTitle, AppI18n.tr("YouTube • SocialBlock"), true)
                                     }
                                 }
                             },
-                            onPageTitle = { t -> watchTitle = t.removeSuffix(" - YouTube") }
+                            onPageTitle = { t -> watchTitle = t.removeSuffix(AppI18n.tr(" - YouTube")) }
                         ).also { wv ->
                             browseWebView = wv
                             wv.loadUrl(browseStartUrl)
@@ -403,9 +405,9 @@ fun YouTubeDualWebViewPlayer(
                                     bridge = bridge,
                                     onProgress = { progress = it },
                                     onPageTitle = { t ->
-                                        watchTitle = t.removeSuffix(" - YouTube")
+                                        watchTitle = t.removeSuffix(AppI18n.tr(" - YouTube"))
                                         if (bgAudioEnabled) {
-                                            YouTubePlaybackService.startOrUpdate(ctx, watchTitle, "YouTube • SocialBlock", true)
+                                            YouTubePlaybackService.startOrUpdate(ctx, watchTitle, AppI18n.tr("YouTube • SocialBlock"), true)
                                         }
                                     }
                                 ).also { wv ->
@@ -440,12 +442,12 @@ fun YouTubeDualWebViewPlayer(
                             ) {
                                 Icon(
                                     painter = painterResource(R.drawable.yt_minimize),
-                                    contentDescription = "Minimize",
+                                    contentDescription = AppI18n.tr("Minimize"),
                                     tint = Color.White,
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Spacer(Modifier.width(4.dp))
-                                Text("Mini", color = Color.White, style = MaterialTheme.typography.labelSmall)
+                                Text(AppI18n.tr("Mini"), color = Color.White, style = MaterialTheme.typography.labelSmall)
                             }
                         }
                     }
@@ -475,7 +477,7 @@ fun YouTubeDualWebViewPlayer(
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = if (sleepTimerMinutesLeft > 0) "Sleep timer: ${sleepTimerMinutesLeft}m left • Tap to expand" else "Playing in mini mode • Tap to expand",
+                            text = if (sleepTimerMinutesLeft > 0) AppI18n.tr("Sleep timer: ${sleepTimerMinutesLeft}m left • Tap to expand") else AppI18n.tr("Playing in mini mode • Tap to expand"),
                             color = Color(0xFF9EA3AE),
                             style = MaterialTheme.typography.labelSmall
                         )
@@ -485,7 +487,7 @@ fun YouTubeDualWebViewPlayer(
                         watchMinimized = false
                         YouTubePlaybackService.stop(context)
                     }) {
-                        Icon(Icons.Rounded.Close, contentDescription = "Dismiss Mini Player", tint = Color.White)
+                        Icon(Icons.Rounded.Close, contentDescription = AppI18n.tr("Dismiss Mini Player"), tint = Color.White)
                     }
                 }
             }
@@ -495,15 +497,15 @@ fun YouTubeDualWebViewPlayer(
     if (showSleepTimerSheet) {
         ModalBottomSheet(onDismissRequest = { showSleepTimerSheet = false }) {
             Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) {
-                Text("YouTube Sleep Timer", style = MaterialTheme.typography.titleMedium)
+                Text(AppI18n.tr("YouTube Sleep Timer"), style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    text = "Automatically pause playback & background audio when the timer ends.",
+                    text = AppI18n.tr("Automatically pause playback & background audio when the timer ends."),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(Modifier.height(14.dp))
-                listOf(0 to "Off", 15 to "15 minutes", 30 to "30 minutes", 45 to "45 minutes", 60 to "60 minutes").forEach { (mins, label) ->
+                listOf(0 to AppI18n.tr("Off"), 15 to AppI18n.tr("15 minutes"), 30 to AppI18n.tr("30 minutes"), 45 to AppI18n.tr("45 minutes"), 60 to AppI18n.tr("60 minutes")).forEach { (mins, label) ->
                     val selected = sleepTimerMinutesLeft == mins
                     LiquidGlassSubCard(
                         modifier = Modifier

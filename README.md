@@ -13,6 +13,7 @@ An offline-first, privacy-respecting Android Focus Shield & distraction-free soc
 - **On-Device Screen-Time Analytics**: Combines Android `UsageStatsManager` (`UsageEvents` session reconstruction) with sanitized WebView usage for daily goals, interactive 14-day trends, per-app breakdowns, and 24-hour activity heatmaps.
 - **Family & Parental Controls**: Local SHA-256 Parental PIN, Kid Mode profiles, and Hard Mode unlock friction challenges (Math Equations, 60-Second Hold, Intentionality Pledge, Parental PIN).
 - **Adaptive Tablet & Foldable Support**: Responsive Liquid Glass Navigation Rail / Sidebar and 2-column dashboards for 10-inch tablets and unfolded foldables (`1:1`, `4:3`, `16:9`) with seamless fold/unfold continuity.
+- **Full Multi-Language Support (8 Locales + RTL)**: Instant in-app language switching in **Profile → Settings → Language** (plus **System** default) across **English**, **Español**, **Français**, **Deutsch**, **العربية** (full RTL layout mirroring), **Português**, **Italiano**, and **日本語** — covering every screen, onboarding flow, rule sheet, dialog, award, notification, and home-screen widget, powered 100% offline.
 - **Play Store Auto-Update Checker**: Built-in Google Play In-App Updates support with launch auto-check and on-demand verification.
 - **100% On-Device Privacy**: Zero telemetry, zero ad/analytics SDKs, zero cloud dependencies. See [PRIVACY_POLICY.md](PRIVACY_POLICY.md).
 
@@ -20,6 +21,17 @@ An offline-first, privacy-respecting Android Focus Shield & distraction-free soc
 - **Minimum**: **Android 12 (API 31)** and **Android 12L (API 32)**
 - **Target / Compiled**: **Android 16 (API 36)**
 - Fully compatible across **Android 12, 12L, 13, 14, 15, and 16**.
+
+## Supported Languages (8 Locales)
+Switch anytime under **Profile → Settings → Language** (defaults to **System**). Changes apply immediately offline across all screens, overlays, dialogs, notification channels, and home-screen widgets:
+- **English** (`en`)
+- **Español** (`es`)
+- **Français** (`fr`)
+- **Deutsch** (`de`)
+- **العربية** (`ar`) — includes full RTL layout mirroring
+- **Português** (`pt`)
+- **Italiano** (`it`)
+- **日本語** (`ja`)
 
 ---
 

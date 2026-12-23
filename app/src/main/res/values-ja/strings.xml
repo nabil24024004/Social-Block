@@ -14,4 +14,25 @@
     <string name="widget_desc_screen_time">今日のSNS利用時間、目標の進捗、上位アプリを確認</string>
     <string name="widget_desc_focus_timer">ワンタップで集中セッションを開始し、カウントダウンを表示</string>
     <string name="widget_desc_digital_wellbeing">デジタルウェルビーイング概要：利用時間、集中シールド、ブロック数、睡眠ロック</string>
+    <string name="widget_title_digital_wellbeing">デジタルウェルビーイング</string>
+    <string name="widget_status_shields_ready">シールド準備完了</string>
+    <string name="widget_label_screen_time_upper">スクリーンタイム</string>
+    <string name="widget_sample_70_goal">1時間目標の70%</string>
+    <string name="widget_label_focus_shield_upper">集中シールド</string>
+    <string name="widget_status_ready">準備完了</string>
+    <string name="widget_sample_45m_focused">今日の集中 45分</string>
+    <string name="widget_label_blocked_today_upper">本日のブロック</string>
+    <string name="widget_label_distractions_stopped">件の気散らしを防止</string>
+    <string name="widget_label_sleep_lock_upper">スリープロック</string>
+    <string name="widget_label_bedtime_schedule">就寝スケジュール</string>
+    <string name="widget_title_focus_timer">集中タイマー</string>
+    <string name="widget_btn_25m_sprint">25分集中</string>
+    <string name="widget_btn_45m_study">45分学習</string>
+    <string name="widget_btn_90m_deep">90分深集中</string>
+    <string name="widget_label_distracting_locked">気が散るアプリをロック</string>
+    <string name="widget_btn_end_focus">集中を終了</string>
+    <string name="widget_title_screen_time">スクリーンタイム</string>
+    <string name="widget_status_on_track">順調</string>
+    <string name="widget_sample_goal_left">1時間目標中 • 残り18分</string>
+    <string name="widget_hint_clean_slate">今日はまだゼロ • タップして統計を表示</string>
 </resources>

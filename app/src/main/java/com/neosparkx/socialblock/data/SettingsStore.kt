@@ -146,6 +146,14 @@ class SettingsStore(context: Context) {
         get() = _state.value
 
     fun update(transform: (AppSettingsState) -> AppSettingsState) {
+        updateInternal(transform, synchronous = false)
+    }
+
+    fun updateSync(transform: (AppSettingsState) -> AppSettingsState) {
+        updateInternal(transform, synchronous = true)
+    }
+
+    private fun updateInternal(transform: (AppSettingsState) -> AppSettingsState, synchronous: Boolean) {
         val rawNext = transform(_state.value)
         val next = rawNext.copy(
             hardcoreMode = true,
@@ -156,7 +164,7 @@ class SettingsStore(context: Context) {
             }
         )
         _state.value = next
-        saveToPrefs(next)
+        saveToPrefs(next, synchronous)
     }
 
     fun reloadFromPrefs() {
@@ -334,7 +342,7 @@ class SettingsStore(context: Context) {
         }.getOrElse { AppSettingsState() }
     }
 
-    private fun saveToPrefs(s: AppSettingsState) {
+    private fun saveToPrefs(s: AppSettingsState, synchronous: Boolean = false) {
         val o = JSONObject().apply {
             put("onboardingDone", s.onboardingDone)
             put("accountMode", s.accountMode.key)
@@ -429,7 +437,8 @@ class SettingsStore(context: Context) {
             put("shortFormAllowanceDateKey", s.shortFormAllowanceDateKey)
             put("autoCheckUpdates", s.autoCheckUpdates)
         }
-        prefs.edit().putString(KEY_STATE_JSON, o.toString()).apply()
+        val editor = prefs.edit().putString(KEY_STATE_JSON, o.toString())
+        if (synchronous) editor.commit() else editor.apply()
     }
 
     private fun JSONObject?.toIntMap(): Map<String, Int> {

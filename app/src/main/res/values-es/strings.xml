@@ -14,4 +14,25 @@
     <string name="widget_desc_screen_time">Controla tu tiempo de pantalla social hoy, el progreso del objetivo y tus apps principales</string>
     <string name="widget_desc_focus_timer">Inicia sesiones de enfoque con un toque y sigue la cuenta regresiva en vivo</string>
     <string name="widget_desc_digital_wellbeing">Resumen de bienestar digital: tiempo de pantalla, escudo de enfoque, bloqueos y modo sueño</string>
+    <string name="widget_title_digital_wellbeing">Bienestar digital</string>
+    <string name="widget_status_shields_ready">Escudos listos</string>
+    <string name="widget_label_screen_time_upper">TIEMPO DE PANTALLA</string>
+    <string name="widget_sample_70_goal">70% de meta de 1h</string>
+    <string name="widget_label_focus_shield_upper">ESCUDO DE ENFOQUE</string>
+    <string name="widget_status_ready">Listo</string>
+    <string name="widget_sample_45m_focused">45m enfocado hoy</string>
+    <string name="widget_label_blocked_today_upper">BLOQUEADO HOY</string>
+    <string name="widget_label_distractions_stopped">distracciones frenadas</string>
+    <string name="widget_label_sleep_lock_upper">BLOQUEO NOCTURNO</string>
+    <string name="widget_label_bedtime_schedule">Horario nocturno</string>
+    <string name="widget_title_focus_timer">Temporizador de enfoque</string>
+    <string name="widget_btn_25m_sprint">25m Sprint</string>
+    <string name="widget_btn_45m_study">45m Estudio</string>
+    <string name="widget_btn_90m_deep">90m Profundo</string>
+    <string name="widget_label_distracting_locked">Apps distractoras bloqueadas</string>
+    <string name="widget_btn_end_focus">Terminar enfoque</string>
+    <string name="widget_title_screen_time">Tiempo de pantalla</string>
+    <string name="widget_status_on_track">En buen ritmo</string>
+    <string name="widget_sample_goal_left">de meta de 1h • quedan 18m</string>
+    <string name="widget_hint_clean_slate">Día limpio • Toca para ver estadísticas</string>
 </resources>

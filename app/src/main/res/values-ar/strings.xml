@@ -14,4 +14,25 @@
     <string name="widget_desc_screen_time">تابع وقت الشاشة الاجتماعي اليومي وتقدم الهدف وأكثر التطبيقات استخداماً</string>
     <string name="widget_desc_focus_timer">ابدأ جلسات التركيز بنقرة واحدة وتابع العد التنازلي المباشر</string>
     <string name="widget_desc_digital_wellbeing">ملخص الرفاهية الرقمية: وقت الشاشة ودرع التركيز والحظر اليومي وقفل النوم</string>
+    <string name="widget_title_digital_wellbeing">الرفاهية الرقمية</string>
+    <string name="widget_status_shields_ready">الدروع جاهزة</string>
+    <string name="widget_label_screen_time_upper">وقت الشاشة</string>
+    <string name="widget_sample_70_goal">70% من هدف 1 س</string>
+    <string name="widget_label_focus_shield_upper">درع التركيز</string>
+    <string name="widget_status_ready">جاهز</string>
+    <string name="widget_sample_45m_focused">45 د تركيز اليوم</string>
+    <string name="widget_label_blocked_today_upper">محظور اليوم</string>
+    <string name="widget_label_distractions_stopped">مشتتات متوقفة</string>
+    <string name="widget_label_sleep_lock_upper">قفل النوم</string>
+    <string name="widget_label_bedtime_schedule">جدول وقت النوم</string>
+    <string name="widget_title_focus_timer">مؤقت التركيز</string>
+    <string name="widget_btn_25m_sprint">جولة 25 د</string>
+    <string name="widget_btn_45m_study">مذاكرة 45 د</string>
+    <string name="widget_btn_90m_deep">عميق 90 د</string>
+    <string name="widget_label_distracting_locked">التطبيقات المشتتة مقفلة</string>
+    <string name="widget_btn_end_focus">إنهاء التركيز</string>
+    <string name="widget_title_screen_time">وقت الشاشة</string>
+    <string name="widget_status_on_track">على المسار</string>
+    <string name="widget_sample_goal_left">من هدف 1 س • متبقي 18 د</string>
+    <string name="widget_hint_clean_slate">يوم نظيف اليوم • انقر لعرض الإحصائيات</string>
 </resources>

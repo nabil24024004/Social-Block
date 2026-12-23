@@ -1,5 +1,7 @@
 package com.neosparkx.socialblock.ui.components
 
+import com.neosparkx.socialblock.i18n.AppI18n
+
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -27,8 +29,8 @@ import com.neosparkx.socialblock.ui.theme.SocialBlockColors
 
 @Composable
 fun ParentalPinVerifyDialog(
-    title: String = "Enter Parental PIN",
-    subtitle: String = "Verify your on-device Parental PIN to unlock controls.",
+    title: String = AppI18n.tr("Enter Parental PIN"),
+    subtitle: String = AppI18n.tr("Verify your on-device Parental PIN to unlock controls."),
     pinManager: ParentalPinManager,
     onVerified: () -> Unit,
     onDismiss: () -> Unit
@@ -49,7 +51,7 @@ fun ParentalPinVerifyDialog(
                     value = pin,
                     onValueChange = { pin = it; error = null },
                     singleLine = true,
-                    label = { Text("PIN (4+ digits)") },
+                    label = { Text(AppI18n.tr("PIN (4+ digits)")) },
                     shape = RoundedCornerShape(14.dp),
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
@@ -76,7 +78,7 @@ fun ParentalPinVerifyDialog(
                 style = LiquidButtonStyle.Accent,
                 height = 42.dp
             ) {
-                Text("Unlock", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                Text(AppI18n.tr("Unlock"), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
             }
         },
         dismissButton = {
@@ -85,7 +87,7 @@ fun ParentalPinVerifyDialog(
                 style = LiquidButtonStyle.SubtleGlass,
                 height = 42.dp
             ) {
-                Text("Cancel", style = MaterialTheme.typography.labelLarge)
+                Text(AppI18n.tr("Cancel"), style = MaterialTheme.typography.labelLarge)
             }
         }
     )
@@ -93,8 +95,8 @@ fun ParentalPinVerifyDialog(
 
 @Composable
 fun ParentalPinSetupDialog(
-    title: String = "Set Parental PIN",
-    subtitle: String = "Stored securely on this device only using salted SHA-256.",
+    title: String = AppI18n.tr("Set Parental PIN"),
+    subtitle: String = AppI18n.tr("Stored securely on this device only using salted SHA-256."),
     pinManager: ParentalPinManager,
     onPinSaved: () -> Unit,
     onDismiss: () -> Unit
@@ -116,7 +118,7 @@ fun ParentalPinSetupDialog(
                     value = pin,
                     onValueChange = { pin = it; error = null },
                     singleLine = true,
-                    label = { Text("New PIN (min 4 digits)") },
+                    label = { Text(AppI18n.tr("New PIN (min 4 digits)")) },
                     shape = RoundedCornerShape(14.dp),
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
@@ -127,7 +129,7 @@ fun ParentalPinSetupDialog(
                     value = confirm,
                     onValueChange = { confirm = it; error = null },
                     singleLine = true,
-                    label = { Text("Confirm PIN") },
+                    label = { Text(AppI18n.tr("Confirm PIN")) },
                     shape = RoundedCornerShape(14.dp),
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
@@ -154,7 +156,7 @@ fun ParentalPinSetupDialog(
                 style = LiquidButtonStyle.Accent,
                 height = 42.dp
             ) {
-                Text("Save PIN", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                Text(AppI18n.tr("Save PIN"), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
             }
         },
         dismissButton = {
@@ -163,7 +165,7 @@ fun ParentalPinSetupDialog(
                 style = LiquidButtonStyle.SubtleGlass,
                 height = 42.dp
             ) {
-                Text("Cancel", style = MaterialTheme.typography.labelLarge)
+                Text(AppI18n.tr("Cancel"), style = MaterialTheme.typography.labelLarge)
             }
         }
     )

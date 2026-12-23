@@ -30,7 +30,7 @@
             android:layout_weight="1"
             android:ellipsize="end"
             android:maxLines="1"
-            android:text="Screen Time"
+            android:text="@string/widget_title_screen_time"
             android:textColor="#FFFFFFFF"
             android:textSize="13sp"
             android:textStyle="bold" />
@@ -45,7 +45,7 @@
             android:paddingTop="2dp"
             android:paddingEnd="8dp"
             android:paddingBottom="2dp"
-            android:text="On Track"
+            android:text="@string/widget_status_on_track"
             android:textColor="#FFCBA6FF"
             android:textSize="10sp"
             android:textStyle="bold" />
@@ -87,7 +87,7 @@
             android:layout_weight="1"
             android:ellipsize="end"
             android:maxLines="1"
-            android:text="of 1h goal • 18m left"
+            android:text="@string/widget_sample_goal_left"
             android:textColor="#FFA5AAB8"
             android:textSize="11sp" />
 
@@ -126,7 +126,7 @@
         android:maxLines="1"
         android:paddingStart="10dp"
         android:paddingEnd="10dp"
-        android:text="Clean slate today • Tap to inspect stats"
+        android:text="@string/widget_hint_clean_slate"
         android:textColor="#FFA5AAB8"
         android:textSize="11sp"
         android:visibility="gone" />

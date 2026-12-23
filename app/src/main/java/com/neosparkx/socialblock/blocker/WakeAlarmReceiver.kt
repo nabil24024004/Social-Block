@@ -13,6 +13,7 @@ import androidx.core.content.ContextCompat
 import com.neosparkx.socialblock.MainActivity
 import com.neosparkx.socialblock.R
 import com.neosparkx.socialblock.SocialBlockApplication
+import com.neosparkx.socialblock.i18n.trCtx
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -74,9 +75,9 @@ class WakeAlarmReceiver : BroadcastReceiver() {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
         val notif = NotificationCompat.Builder(context, SocialBlockApplication.CHANNEL_SLEEP_FOCUS)
-            .setSmallIcon(R.drawable.sociallite_logo)
-            .setContentTitle(title)
-            .setContentText(body)
+            .setSmallIcon(R.drawable.ic_notification_shield)
+            .setContentTitle(trCtx(context, title))
+            .setContentText(trCtx(context, body))
             .setAutoCancel(true)
             .setContentIntent(pi)
             .build()

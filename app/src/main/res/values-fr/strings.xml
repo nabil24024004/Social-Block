@@ -14,4 +14,25 @@
     <string name="widget_desc_screen_time">Suivez votre temps d\'écran social du jour, votre objectif et vos apps principales</string>
     <string name="widget_desc_focus_timer">Lancez une session Focus en un geste et suivez le compte à rebours en direct</string>
     <string name="widget_desc_digital_wellbeing">Résumé Bien-être numérique : temps d\'écran, bouclier Focus, blocages et verrouillage sommeil</string>
+    <string name="widget_title_digital_wellbeing">Bien-être numérique</string>
+    <string name="widget_status_shields_ready">Boucliers prêts</string>
+    <string name="widget_label_screen_time_upper">TEMPS D\'ÉCRAN</string>
+    <string name="widget_sample_70_goal">70 % de l\'objectif 1 h</string>
+    <string name="widget_label_focus_shield_upper">BOUCLIER FOCUS</string>
+    <string name="widget_status_ready">Prêt</string>
+    <string name="widget_sample_45m_focused">45 min de Focus aujourd\'hui</string>
+    <string name="widget_label_blocked_today_upper">BLOQUÉS AUJOURD\'HUI</string>
+    <string name="widget_label_distractions_stopped">distractions bloquées</string>
+    <string name="widget_label_sleep_lock_upper">VERROU SOMMEIL</string>
+    <string name="widget_label_bedtime_schedule">Horaire de coucher</string>
+    <string name="widget_title_focus_timer">Minuteur Focus</string>
+    <string name="widget_btn_25m_sprint">Sprint 25m</string>
+    <string name="widget_btn_45m_study">Étude 45m</string>
+    <string name="widget_btn_90m_deep">Focus 90m</string>
+    <string name="widget_label_distracting_locked">Apps distrayantes bloquées</string>
+    <string name="widget_btn_end_focus">Arrêter Focus</string>
+    <string name="widget_title_screen_time">Temps d\'écran</string>
+    <string name="widget_status_on_track">Dans la cible</string>
+    <string name="widget_sample_goal_left">sur 1 h • 18 min restantes</string>
+    <string name="widget_hint_clean_slate">Journée vierge • Touchez pour les stats</string>
 </resources>

@@ -1,5 +1,7 @@
 package com.neosparkx.socialblock.ui.onboarding
 
+import com.neosparkx.socialblock.i18n.AppI18n
+
 import android.widget.ImageView
 import androidx.annotation.RawRes
 import androidx.compose.animation.AnimatedContent
@@ -50,10 +52,13 @@ import com.neosparkx.socialblock.R
 import com.neosparkx.socialblock.blocker.ServiceHealthChecker
 import com.neosparkx.socialblock.data.ParentalPinManager
 import com.neosparkx.socialblock.model.AccountMode
+import com.neosparkx.socialblock.ui.components.AccessibilityProminentDisclosureDialog
 import com.neosparkx.socialblock.ui.components.AnimatedWebpView
 import com.neosparkx.socialblock.ui.components.DeviceSetupGuideProvider
 import com.neosparkx.socialblock.ui.components.DeviceSetupGuideSheet
 import com.neosparkx.socialblock.ui.components.GuidedPermissionCard
+import com.neosparkx.socialblock.ui.components.GuidedVideoCtaBanner
+import com.neosparkx.socialblock.ui.components.GuidedVideoFullscreenDialog
 import com.neosparkx.socialblock.ui.components.ParentalPinSetupDialog
 import com.neosparkx.socialblock.ui.components.PermissionGuideSheet
 import com.neosparkx.socialblock.ui.components.ShieldPermissionItem
@@ -92,7 +97,17 @@ fun OnboardingFlow(
 
     var health by remember { mutableStateOf(ServiceHealthChecker.inspect(context)) }
     var activeGuideItem by remember { mutableStateOf<ShieldPermissionItem?>(null) }
+    var pendingDisclosureItem by remember { mutableStateOf<ShieldPermissionItem?>(null) }
+    var pendingVideoSettingsItem by remember { mutableStateOf<ShieldPermissionItem?>(null) }
     var showAndroid12Guide by remember { mutableStateOf(false) }
+    var showGuidedVideo by remember { mutableStateOf(false) }
+    val onRequestPermission: (ShieldPermissionItem) -> Unit = { perm ->
+        if (perm.requiresAccessibilityDisclosure && !perm.isGranted(health)) {
+            pendingDisclosureItem = perm
+        } else {
+            activeGuideItem = perm
+        }
+    }
 
     DisposableEffect(lifecycleOwner) {
         val obs = LifecycleEventObserver { _, event ->
@@ -113,26 +128,26 @@ fun OnboardingFlow(
     val demoSlides = remember {
         listOf(
             DemoSlide(
-                title = "Welcome to SocialBlock",
-                subtitle = "Keep the people and videos you love — strip out Reels, Shorts, ads, and infinite traps. 100% offline, all features unlocked.",
+                title = AppI18n.tr("Welcome to SocialBlock"),
+                subtitle = AppI18n.tr("Keep the people and videos you love — strip out Reels, Shorts, ads, and infinite traps. 100% offline, all features unlocked."),
                 webpRes = R.raw.ob_onboarding_intro,
                 fullBleed = true
             ),
             DemoSlide(
-                title = "Kill Reels, Shorts & Spotlight",
-                subtitle = "Browse Instagram, YouTube, TikTok, Snapchat, X, Facebook, LinkedIn & Reddit in clean sanitized WebViews — or shield native apps too.",
+                title = AppI18n.tr("Kill Reels, Shorts & Spotlight"),
+                subtitle = AppI18n.tr("Browse Instagram, YouTube, TikTok, Snapchat, X, Facebook, LinkedIn & Reddit in clean sanitized WebViews — or shield native apps too."),
                 webpRes = R.raw.ob_demo_ig_reels,
                 fullBleed = false
             ),
             DemoSlide(
-                title = "No YouTube Shorts Rabbit Holes",
-                subtitle = "Enjoy dual-WebView YouTube with Search-Only mode, Background Audio, PiP, and Sleep Timer — zero Shorts.",
+                title = AppI18n.tr("No YouTube Shorts Rabbit Holes"),
+                subtitle = AppI18n.tr("Enjoy dual-WebView YouTube with Search-Only mode, Background Audio, PiP, and Sleep Timer — zero Shorts."),
                 webpRes = R.raw.ob_demo_yt_shorts,
                 fullBleed = false
             ),
             DemoSlide(
-                title = "Focus Lock, Sleep & DNS Shield",
-                subtitle = "Lock distracting apps with Focus presets, Hard Mode challenges, Sleep Lock schedules, and local DNS blocking.",
+                title = AppI18n.tr("Focus Lock, Sleep & DNS Shield"),
+                subtitle = AppI18n.tr("Lock distracting apps with Focus presets, Hard Mode challenges, Sleep Lock schedules, and local DNS blocking."),
                 webpRes = R.raw.ob_demo_tt_fyp,
                 fullBleed = false
             )
@@ -218,7 +233,7 @@ fun OnboardingFlow(
                         }
                     ) {
                         Text(
-                            text = if (step < totalSteps - 1 && !allMandatoryGranted) "Skip to Setup" else "Skip",
+                            text = if (step < totalSteps - 1 && !allMandatoryGranted) AppI18n.tr("Skip to Setup") else AppI18n.tr("Skip"),
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.Medium,
                             color = if (isFullBleedStep) Color.White else MaterialTheme.colorScheme.onSurface
@@ -316,14 +331,14 @@ fun OnboardingFlow(
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
                                 Text(
-                                    text = "Choose Your Setup Mode",
+                                    text = AppI18n.tr("Choose Your Setup Mode"),
                                     style = MaterialTheme.typography.headlineMedium,
                                     fontWeight = FontWeight.Bold,
                                     textAlign = TextAlign.Center
                                 )
                                 Spacer(Modifier.height(8.dp))
                                 Text(
-                                    text = "Everything runs locally on this device — you can switch or replay anytime in Profile.",
+                                    text = AppI18n.tr("Everything runs locally on this device — you can switch or replay anytime in Profile."),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     textAlign = TextAlign.Center
@@ -331,14 +346,14 @@ fun OnboardingFlow(
                                 Spacer(Modifier.height(20.dp))
                                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                     ModeOptionCard(
-                                        title = "Personal Mode",
-                                        subtitle = "Full focus blocking, clean Web Apps, Sleep Lock, DNS Shield & local stats.",
+                                        title = AppI18n.tr("Personal Mode"),
+                                        subtitle = AppI18n.tr("Full focus blocking, clean Web Apps, Sleep Lock, DNS Shield & local stats."),
                                         selected = chosenMode == AccountMode.PERSONAL,
                                         onClick = { chosenMode = AccountMode.PERSONAL }
                                     )
                                     ModeOptionCard(
-                                        title = "Parent Mode (with Local PIN)",
-                                        subtitle = "Manage Kid Profiles, rule locks & hand off this device securely behind a SHA-256 PIN.",
+                                        title = AppI18n.tr("Parent Mode (with Local PIN)"),
+                                        subtitle = AppI18n.tr("Manage Kid Profiles, rule locks & hand off this device securely behind a SHA-256 PIN."),
                                         selected = chosenMode == AccountMode.PARENT,
                                         onClick = {
                                             chosenMode = AccountMode.PARENT
@@ -346,8 +361,8 @@ fun OnboardingFlow(
                                         }
                                     )
                                     ModeOptionCard(
-                                        title = "Kid Mode",
-                                        subtitle = "Simplified 3-tab layout (Sleep, Home, Profile) with strict Reels/Shorts & native app shields.",
+                                        title = AppI18n.tr("Kid Mode"),
+                                        subtitle = AppI18n.tr("Simplified 3-tab layout (Sleep, Home, Profile) with strict Reels/Shorts & native app shields."),
                                         selected = chosenMode == AccountMode.KID,
                                         onClick = {
                                             chosenMode = AccountMode.KID
@@ -379,12 +394,12 @@ fun OnboardingFlow(
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
                                             Text(
-                                                text = "Daily Social Goal",
+                                                text = AppI18n.tr("Daily Social Goal"),
                                                 style = MaterialTheme.typography.titleMedium,
                                                 fontWeight = FontWeight.SemiBold
                                             )
                                             Text(
-                                                text = "$goalMinutes min / day",
+                                                text = AppI18n.tr("$goalMinutes min / day"),
                                                 style = MaterialTheme.typography.titleMedium,
                                                 color = SocialBlockColors.Accent,
                                                 fontWeight = FontWeight.Bold
@@ -417,12 +432,12 @@ fun OnboardingFlow(
                                         ) {
                                             Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                                                 Text(
-                                                    text = "Required System Shields",
+                                                    text = AppI18n.tr("Required System Shields"),
                                                     style = MaterialTheme.typography.titleMedium,
                                                     fontWeight = FontWeight.Bold
                                                 )
                                                 Text(
-                                                    text = "Enable all 3 to enter SocialBlock — configurable anytime later in Profile → Settings.",
+                                                    text = AppI18n.tr("Enable all 3 to enter SocialBlock — configurable anytime later in Profile → Settings."),
                                                     style = MaterialTheme.typography.bodySmall,
                                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                                 )
@@ -442,11 +457,15 @@ fun OnboardingFlow(
                                             height = 6.dp
                                         )
 
+                                        GuidedVideoCtaBanner(
+                                            onClick = { showGuidedVideo = true }
+                                        )
+
                                         mandatoryPermissions.forEach { perm ->
                                             GuidedPermissionCard(
                                                 item = perm,
                                                 granted = perm.isGranted(health),
-                                                onClick = { activeGuideItem = perm }
+                                                onClick = { onRequestPermission(perm) }
                                             )
                                         }
 
@@ -457,7 +476,7 @@ fun OnboardingFlow(
                                             modifier = Modifier.fillMaxWidth()
                                         ) {
                                             Text(
-                                                text = DeviceSetupGuideProvider.buttonLabel(),
+                                                text = AppI18n.tr(DeviceSetupGuideProvider.buttonLabel()),
                                                 style = MaterialTheme.typography.labelLarge,
                                                 fontWeight = FontWeight.Medium
                                             )
@@ -475,7 +494,7 @@ fun OnboardingFlow(
                                         verticalArrangement = Arrangement.spacedBy(8.dp)
                                     ) {
                                         Text(
-                                            text = "Optional (Also in Settings)",
+                                            text = AppI18n.tr("Optional (Also in Settings)"),
                                             style = MaterialTheme.typography.titleSmall,
                                             fontWeight = FontWeight.SemiBold,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -510,7 +529,7 @@ fun OnboardingFlow(
                         style = LiquidButtonStyle.SecondaryGlass,
                         height = 54.dp
                     ) {
-                        Text("Back", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Medium)
+                        Text(AppI18n.tr("Back"), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Medium)
                     }
                 }
                 LiquidButton(
@@ -522,7 +541,7 @@ fun OnboardingFlow(
                                 goalMinutes,
                                 chosenMode == AccountMode.PARENT || chosenMode == AccountMode.KID
                             )
-                            nextMissingMandatory != null -> activeGuideItem = nextMissingMandatory
+                            nextMissingMandatory != null -> onRequestPermission(nextMissingMandatory)
                         }
                     },
                     style = when {
@@ -535,9 +554,9 @@ fun OnboardingFlow(
                 ) {
                     Text(
                         text = when {
-                            !isFinalStep -> "Continue"
-                            allMandatoryGranted -> "Launch SocialBlock"
-                            else -> "Enable ${nextMissingMandatory?.title ?: "Required Shields"}"
+                            !isFinalStep -> AppI18n.tr("Continue")
+                            allMandatoryGranted -> AppI18n.tr("Launch SocialBlock")
+                            else -> AppI18n.tr("Enable ${nextMissingMandatory?.title ?: "Required Shields"}")
                         },
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold
@@ -562,10 +581,49 @@ fun OnboardingFlow(
             )
         }
 
+        if (showGuidedVideo) {
+            val initialVideoItem = ShieldPermissionItem.videoGuideItems
+                .firstOrNull { !it.isGranted(health) }
+                ?: ShieldPermissionItem.APP_BLOCKER
+            GuidedVideoFullscreenDialog(
+                initialItem = initialVideoItem,
+                onDismiss = { showGuidedVideo = false },
+                onOpenSettingsForItem = { selected ->
+                    if (selected.requiresAccessibilityDisclosure && !selected.isGranted(health)) {
+                        pendingVideoSettingsItem = selected
+                    } else {
+                        selected.launchSettings(context)
+                    }
+                }
+            )
+        }
+
+        pendingDisclosureItem?.let { item ->
+            AccessibilityProminentDisclosureDialog(
+                item = item,
+                onDecline = { pendingDisclosureItem = null },
+                onAgree = {
+                    pendingDisclosureItem = null
+                    activeGuideItem = item
+                }
+            )
+        }
+
+        pendingVideoSettingsItem?.let { item ->
+            AccessibilityProminentDisclosureDialog(
+                item = item,
+                onDecline = { pendingVideoSettingsItem = null },
+                onAgree = {
+                    pendingVideoSettingsItem = null
+                    item.launchSettings(context)
+                }
+            )
+        }
+
         if (showPinDialog) {
             ParentalPinSetupDialog(
-                title = "Set Parental PIN",
-                subtitle = "Required to unlock Parent Controls or exit Kid Mode on this device.",
+                title = AppI18n.tr("Set Parental PIN"),
+                subtitle = AppI18n.tr("Required to unlock Parent Controls or exit Kid Mode on this device."),
                 pinManager = pinManager,
                 onPinSaved = { showPinDialog = false },
                 onDismiss = { showPinDialog = false }

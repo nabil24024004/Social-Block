@@ -27,7 +27,7 @@
             android:layout_weight="1"
             android:ellipsize="end"
             android:maxLines="1"
-            android:text="Digital Wellbeing"
+            android:text="@string/widget_title_digital_wellbeing"
             android:textColor="#FFFFFFFF"
             android:textSize="13sp"
             android:textStyle="bold" />
@@ -42,7 +42,7 @@
             android:paddingTop="3dp"
             android:paddingEnd="8dp"
             android:paddingBottom="3dp"
-            android:text="Shields Ready"
+            android:text="@string/widget_status_shields_ready"
             android:textColor="#FFCBA6FF"
             android:textSize="10sp"
             android:textStyle="bold" />
@@ -83,7 +83,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:maxLines="1"
-                android:text="SCREEN TIME"
+                android:text="@string/widget_label_screen_time_upper"
                 android:textColor="#FF9CA1B0"
                 android:textSize="9sp"
                 android:textStyle="bold" />
@@ -104,7 +104,7 @@
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:text="70% of 1h goal"
+                android:text="@string/widget_sample_70_goal"
                 android:textColor="#FFB983FF"
                 android:textSize="10sp" />
         </LinearLayout>
@@ -126,7 +126,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:maxLines="1"
-                android:text="FOCUS SHIELD"
+                android:text="@string/widget_label_focus_shield_upper"
                 android:textColor="#FF9CA1B0"
                 android:textSize="9sp"
                 android:textStyle="bold" />
@@ -136,7 +136,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:maxLines="1"
-                android:text="Ready"
+                android:text="@string/widget_status_ready"
                 android:textColor="#FFFFFFFF"
                 android:textSize="16sp"
                 android:textStyle="bold" />
@@ -147,7 +147,7 @@
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:text="45m focused today"
+                android:text="@string/widget_sample_45m_focused"
                 android:textColor="#FFA5AAB8"
                 android:textSize="10sp" />
         </LinearLayout>
@@ -179,7 +179,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:maxLines="1"
-                android:text="BLOCKED TODAY"
+                android:text="@string/widget_label_blocked_today_upper"
                 android:textColor="#FF9CA1B0"
                 android:textSize="9sp"
                 android:textStyle="bold" />
@@ -200,7 +200,7 @@
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:text="distractions stopped"
+                android:text="@string/widget_label_distractions_stopped"
                 android:textColor="#FFA5AAB8"
                 android:textSize="10sp" />
         </LinearLayout>
@@ -222,7 +222,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:maxLines="1"
-                android:text="SLEEP LOCK"
+                android:text="@string/widget_label_sleep_lock_upper"
                 android:textColor="#FF9CA1B0"
                 android:textSize="9sp"
                 android:textStyle="bold" />
@@ -243,7 +243,7 @@
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:text="Bedtime schedule"
+                android:text="@string/widget_label_bedtime_schedule"
                 android:textColor="#FFA5AAB8"
                 android:textSize="10sp" />
         </LinearLayout>

@@ -1,5 +1,7 @@
 package com.neosparkx.socialblock.ui.screens
 
+import com.neosparkx.socialblock.i18n.AppI18n
+
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -96,9 +98,12 @@ import com.neosparkx.socialblock.model.AwardProgress
 import com.neosparkx.socialblock.model.ThemeMode
 import com.neosparkx.socialblock.ui.adaptive.AdaptiveTwoPaneSection
 import com.neosparkx.socialblock.ui.adaptive.LocalAdaptiveWindowInfo
+import com.neosparkx.socialblock.ui.components.AccessibilityProminentDisclosureDialog
 import com.neosparkx.socialblock.ui.components.DeviceSetupGuideProvider
 import com.neosparkx.socialblock.ui.components.DeviceSetupGuideSheet
 import com.neosparkx.socialblock.ui.components.GuidedPermissionCard
+import com.neosparkx.socialblock.ui.components.GuidedVideoCtaBanner
+import com.neosparkx.socialblock.ui.components.GuidedVideoFullscreenDialog
 import com.neosparkx.socialblock.ui.components.PermissionGuideSheet
 import com.neosparkx.socialblock.ui.components.ShieldPermissionItem
 import com.neosparkx.socialblock.ui.glass.GlassPillBadge
@@ -143,7 +148,10 @@ fun ProfileScreen(
     val scope = rememberCoroutineScope()
     var health by remember { mutableStateOf(ServiceHealthChecker.cachedSnapshot ?: ServiceHealthSnapshot.Empty) }
     var activeGuideItem by remember { mutableStateOf<ShieldPermissionItem?>(null) }
+    var pendingDisclosureItem by remember { mutableStateOf<ShieldPermissionItem?>(null) }
+    var pendingVideoSettingsItem by remember { mutableStateOf<ShieldPermissionItem?>(null) }
     var showAndroid12Guide by remember { mutableStateOf(false) }
+    var showGuidedVideo by remember { mutableStateOf(false) }
     val evaluatedAwards = remember(awardProgress) { AwardEvaluator.evaluateAll(awardProgress) }
     val unlockedCount = evaluatedAwards.count { it.unlocked }
     val isKid = settings.accountMode == AccountMode.KID
@@ -183,10 +191,12 @@ fun ProfileScreen(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                        val isDarkLogo = com.neosparkx.socialblock.ui.theme.LocalSocialBlockPalette.current.isDark
                         Image(
-                            painter = painterResource(R.drawable.sociallite_logo),
+                            painter = painterResource(
+                                if (isDarkLogo) R.drawable.sociallite_logo_dark else R.drawable.sociallite_logo
+                            ),
                             contentDescription = "SocialBlock",
-                            colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onSurface),
                             modifier = Modifier
                                 .size(48.dp)
                                 .clip(RoundedCornerShape(14.dp))
@@ -194,12 +204,12 @@ fun ProfileScreen(
                         Spacer(Modifier.width(12.dp))
                         Column {
                             Text(
-                                text = "SocialBlock Offline",
+                                text = AppI18n.tr("SocialBlock Offline"),
                                 style = MaterialTheme.typography.titleLarge,
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                text = "All Pro & Family features unlocked • Zero telemetry",
+                                text = AppI18n.tr("All Pro & Family features unlocked • Zero telemetry"),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -211,7 +221,7 @@ fun ProfileScreen(
                             style = LiquidButtonStyle.SecondaryGlass,
                             height = 38.dp
                         ) {
-                            Text("Parent PIN", style = MaterialTheme.typography.labelMedium)
+                            Text(AppI18n.tr("Parent PIN"), style = MaterialTheme.typography.labelMedium)
                         }
                     }
                 }
@@ -239,7 +249,7 @@ fun ProfileScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "Local Awards ($unlockedCount/${evaluatedAwards.size})",
+                                text = AppI18n.tr("Local Awards ($unlockedCount/${evaluatedAwards.size})"),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.SemiBold
                             )
@@ -250,7 +260,7 @@ fun ProfileScreen(
                                     colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onSurfaceVariant),
                                     modifier = Modifier.size(18.dp)
                                 )
-                                Text(" Offline Milestones ", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(AppI18n.tr(" Offline Milestones "), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 Image(
                                     painter = painterResource(R.drawable.ic_laurel_trailing),
                                     contentDescription = null,
@@ -271,19 +281,28 @@ fun ProfileScreen(
                                         modifier = Modifier.padding(14.dp),
                                         horizontalAlignment = Alignment.CenterHorizontally
                                     ) {
+                                        val isDarkAwardLogo = com.neosparkx.socialblock.ui.theme.LocalSocialBlockPalette.current.isDark
                                         Image(
-                                            painter = painterResource(item.def.iconRes),
-                                            contentDescription = item.def.title,
-                                            colorFilter = if (item.def.iconRes == R.drawable.sociallite_logo) {
-                                                ColorFilter.tint(MaterialTheme.colorScheme.onSurface)
-                                            } else null,
+                                            painter = painterResource(
+                                                if (item.def.iconRes == R.drawable.sociallite_logo && isDarkAwardLogo) {
+                                                    R.drawable.sociallite_logo_dark
+                                                } else {
+                                                    item.def.iconRes
+                                                }
+                                            ),
+                                            contentDescription = AppI18n.tr(item.def.title),
                                             modifier = Modifier
                                                 .size(64.dp)
+                                                .then(
+                                                    if (item.def.iconRes == R.drawable.sociallite_logo) {
+                                                        Modifier.clip(RoundedCornerShape(16.dp))
+                                                    } else Modifier
+                                                )
                                                 .alpha(if (item.unlocked) 1f else 0.35f)
                                         )
                                         Spacer(Modifier.height(8.dp))
                                         Text(
-                                            text = item.def.title,
+                                            text = AppI18n.tr(item.def.title),
                                             style = MaterialTheme.typography.labelLarge,
                                             fontWeight = FontWeight.SemiBold,
                                             maxLines = 1,
@@ -291,7 +310,7 @@ fun ProfileScreen(
                                             textAlign = TextAlign.Center
                                         )
                                         Text(
-                                            text = item.def.subtitle,
+                                            text = AppI18n.tr(item.def.subtitle),
                                             style = MaterialTheme.typography.labelSmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                                             maxLines = 1
@@ -329,8 +348,15 @@ fun ProfileScreen(
                                     health = withContext(Dispatchers.IO) { ServiceHealthChecker.inspect(context) }
                                 }
                             },
-                            onSelectPermission = { activeGuideItem = it },
-                            onOpenAndroid12Guide = { showAndroid12Guide = true }
+                            onSelectPermission = { selected ->
+                                if (selected.requiresAccessibilityDisclosure && !selected.isGranted(health)) {
+                                    pendingDisclosureItem = selected
+                                } else {
+                                    activeGuideItem = selected
+                                }
+                            },
+                            onOpenAndroid12Guide = { showAndroid12Guide = true },
+                            onOpenGuidedVideo = { showGuidedVideo = true }
                         )
 
                         // Preferences Card (Daily Goal, Theme, Locale, Family Mode, Replay Onboarding)
@@ -339,7 +365,7 @@ fun ProfileScreen(
                             cornerRadius = 26.dp
                         ) {
                             Column(modifier = Modifier.padding(18.dp)) {
-                                Text("Preferences & Appearance", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                                Text(AppI18n.tr("Preferences & Appearance"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                                 Spacer(Modifier.height(14.dp))
 
                                 Row(
@@ -347,9 +373,9 @@ fun ProfileScreen(
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Text("Daily Social Goal", style = MaterialTheme.typography.titleSmall)
+                                    Text(AppI18n.tr("Daily Social Goal"), style = MaterialTheme.typography.titleSmall)
                                     Text(
-                                        "${settings.dailyGoalMinutes} min",
+                                        AppI18n.tr("${settings.dailyGoalMinutes} min"),
                                         style = MaterialTheme.typography.titleSmall,
                                         fontWeight = FontWeight.Bold,
                                         color = SocialBlockColors.Accent
@@ -364,12 +390,17 @@ fun ProfileScreen(
                                 )
 
                                 Spacer(Modifier.height(12.dp))
-                                Text("Theme", style = MaterialTheme.typography.titleSmall)
+                                Text(
+                                    AppI18n.tr("Theme"),
+                                    style = MaterialTheme.typography.titleSmall,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
                                 Spacer(Modifier.height(8.dp))
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     ThemeMode.entries.forEach { mode ->
                                         LiquidChip(
-                                            label = mode.name.lowercase().replaceFirstChar { it.uppercase() },
+                                            label = AppI18n.tr(mode.name.lowercase().replaceFirstChar { it.uppercase() }),
                                             selected = settings.themeMode == mode,
                                             onClick = { onUpdateSettings { it.copy(themeMode = mode) } }
                                         )
@@ -383,9 +414,9 @@ fun ProfileScreen(
                                     horizontalArrangement = Arrangement.SpaceBetween
                                 ) {
                                     Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
-                                        Text("Parent / Family Mode Tab", style = MaterialTheme.typography.titleSmall)
+                                        Text(AppI18n.tr("Parent / Family Mode Tab"), style = MaterialTheme.typography.titleSmall)
                                         Text(
-                                            "Show the PIN-protected Family controls tab",
+                                            AppI18n.tr("Show the PIN-protected Family controls tab"),
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
@@ -404,7 +435,7 @@ fun ProfileScreen(
                                 }
 
                                 Spacer(Modifier.height(16.dp))
-                                Text("Language (8 Locales)", style = MaterialTheme.typography.titleSmall)
+                                Text(AppI18n.tr("Language (8 Locales)"), style = MaterialTheme.typography.titleSmall)
                                 Spacer(Modifier.height(8.dp))
                                 FlowRow(
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -412,7 +443,7 @@ fun ProfileScreen(
                                 ) {
                                     SUPPORTED_LOCALES.forEach { (code, label) ->
                                         LiquidChip(
-                                            label = label,
+                                            label = if (code.isEmpty()) AppI18n.tr(label) else label,
                                             selected = settings.appLocale == code,
                                             onClick = { onChangeLocale(code) }
                                         )
@@ -427,7 +458,7 @@ fun ProfileScreen(
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
                                     Icon(Icons.Rounded.Replay, contentDescription = null, modifier = Modifier.size(18.dp))
-                                    Text("Replay Onboarding Walkthrough", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Medium)
+                                    Text(AppI18n.tr("Replay Onboarding Walkthrough"), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Medium)
                                 }
                             }
                         }
@@ -464,6 +495,45 @@ fun ProfileScreen(
             onDismiss = { showAndroid12Guide = false }
         )
     }
+
+    if (showGuidedVideo) {
+        val initialVideoItem = ShieldPermissionItem.videoGuideItems
+            .firstOrNull { !it.isGranted(health) }
+            ?: ShieldPermissionItem.APP_BLOCKER
+        GuidedVideoFullscreenDialog(
+            initialItem = initialVideoItem,
+            onDismiss = { showGuidedVideo = false },
+            onOpenSettingsForItem = { selected ->
+                if (selected.requiresAccessibilityDisclosure && !selected.isGranted(health)) {
+                    pendingVideoSettingsItem = selected
+                } else {
+                    selected.launchSettings(context)
+                }
+            }
+        )
+    }
+
+    pendingDisclosureItem?.let { item ->
+        AccessibilityProminentDisclosureDialog(
+            item = item,
+            onDecline = { pendingDisclosureItem = null },
+            onAgree = {
+                pendingDisclosureItem = null
+                activeGuideItem = item
+            }
+        )
+    }
+
+    pendingVideoSettingsItem?.let { item ->
+        AccessibilityProminentDisclosureDialog(
+            item = item,
+            onDecline = { pendingVideoSettingsItem = null },
+            onAgree = {
+                pendingVideoSettingsItem = null
+                item.launchSettings(context)
+            }
+        )
+    }
 }
 
 @Composable
@@ -486,11 +556,11 @@ private fun ScreenTimeAnalyticsCard(
     val dateFormatter = remember { DateTimeFormatter.ofPattern("EEE, MMM d", Locale.getDefault()) }
     val selectedDayLabel = remember(selectedDay, safeSelectedIdx, barCount) {
         if (selectedDay == null) {
-            "Today"
+            AppI18n.tr("Today")
         } else if (safeSelectedIdx == barCount - 1) {
-            "Today"
+            AppI18n.tr("Today")
         } else if (safeSelectedIdx == barCount - 2) {
-            "Yesterday"
+            AppI18n.tr("Yesterday")
         } else {
             runCatching { LocalDate.parse(selectedDay.dateKey).format(dateFormatter) }.getOrDefault(selectedDay.dateKey)
         }
@@ -521,12 +591,12 @@ private fun ScreenTimeAnalyticsCard(
             ) {
                 Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                     Text(
-                        text = "14-Day Screen-Time Trend",
+                        text = AppI18n.tr("14-Day Screen-Time Trend"),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold
                     )
                     Text(
-                        text = if (screenTime.usageAccessGranted) "Native social apps + clean WebViews" else "WebViews only • Grant Usage Access for native",
+                        text = if (screenTime.usageAccessGranted) AppI18n.tr("Native social apps + clean WebViews") else AppI18n.tr("WebViews only • Grant Usage Access for native"),
                         style = MaterialTheme.typography.bodySmall,
                         color = onSurfaceVar
                     )
@@ -551,19 +621,19 @@ private fun ScreenTimeAnalyticsCard(
             ) {
                 ScreenTimeStatMini(
                     modifier = Modifier.weight(1f),
-                    label = "Today",
+                    label = AppI18n.tr("Today"),
                     value = ScreenTimeTracker.formatDurationCompact(screenTime.todayTotalSeconds),
                     accent = screenTime.todayTotalSeconds > goalSec
                 )
                 ScreenTimeStatMini(
                     modifier = Modifier.weight(1f),
-                    label = "7-Day Avg",
+                    label = AppI18n.tr("7-Day Avg"),
                     value = ScreenTimeTracker.formatDurationCompact(screenTime.averageDailySeconds),
                     accent = false
                 )
                 ScreenTimeStatMini(
                     modifier = Modifier.weight(1f),
-                    label = "Daily Goal",
+                    label = AppI18n.tr("Daily Goal"),
                     value = ScreenTimeTracker.formatDurationCompact(goalSec),
                     accent = true
                 )
@@ -578,12 +648,12 @@ private fun ScreenTimeAnalyticsCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Tap any day to inspect",
+                    text = AppI18n.tr("Tap any day to inspect"),
                     style = MaterialTheme.typography.labelSmall,
                     color = onSurfaceVar
                 )
                 Text(
-                    text = "Goal line: ${ScreenTimeTracker.formatDurationCompact(goalSec)}",
+                    text = AppI18n.tr("Goal line: ${ScreenTimeTracker.formatDurationCompact(goalSec)}"),
                     style = MaterialTheme.typography.labelSmall,
                     color = SocialBlockColors.Accent,
                     fontWeight = FontWeight.Medium
@@ -702,14 +772,14 @@ private fun ScreenTimeAnalyticsCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Today's App Breakdown",
+                    text = AppI18n.tr("Today's App Breakdown"),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold
                 )
                 if (!screenTime.usageAccessGranted) {
                     GlassPillBadge(accent = true, onClick = onOpenUsageAccess) {
                         Text(
-                            text = "Grant Usage Access",
+                            text = AppI18n.tr("Grant Usage Access"),
                             style = MaterialTheme.typography.labelSmall,
                             color = SocialBlockColors.Accent,
                             fontWeight = FontWeight.SemiBold
@@ -717,7 +787,7 @@ private fun ScreenTimeAnalyticsCard(
                     }
                 } else {
                     Text(
-                        text = ScreenTimeTracker.formatDurationCompact(screenTime.todayTotalSeconds) + " total",
+                        text = ScreenTimeTracker.formatDurationCompact(screenTime.todayTotalSeconds) + AppI18n.tr(" total"),
                         style = MaterialTheme.typography.labelSmall,
                         color = onSurfaceVar
                     )
@@ -729,9 +799,9 @@ private fun ScreenTimeAnalyticsCard(
             if (screenTime.todayByPlatform.isEmpty()) {
                 Text(
                     text = if (screenTime.usageAccessGranted) {
-                        "No social app activity logged today yet."
+                        AppI18n.tr("No social app activity logged today yet.")
                     } else {
-                        "Enable Usage Access above to track Instagram, Facebook, YouTube & other native apps."
+                        AppI18n.tr("Enable Usage Access above to track Instagram, Facebook, YouTube & other native apps.")
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = onSurfaceVar
@@ -772,7 +842,7 @@ private fun ScreenTimeAnalyticsCard(
                                         )
                                         if (entry.webViewSeconds > 0) {
                                             Text(
-                                                text = if (entry.nativeSeconds > 0) "App + Web" else "Web",
+                                                text = if (entry.nativeSeconds > 0) AppI18n.tr("App + Web") else AppI18n.tr("Web"),
                                                 style = MaterialTheme.typography.labelSmall,
                                                 color = onSurfaceVar
                                             )
@@ -812,7 +882,7 @@ private fun ScreenTimeAnalyticsCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "24-Hour Activity Heatmap",
+                    text = AppI18n.tr("24-Hour Activity Heatmap"),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold
                 )
@@ -825,7 +895,7 @@ private fun ScreenTimeAnalyticsCard(
                         }
                     ) {
                         Text(
-                            text = "Today",
+                            text = AppI18n.tr("Today"),
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = if (!showWeekHeatmap) FontWeight.SemiBold else FontWeight.Normal,
                             color = if (!showWeekHeatmap) SocialBlockColors.Accent else onSurfaceVar
@@ -839,7 +909,7 @@ private fun ScreenTimeAnalyticsCard(
                         }
                     ) {
                         Text(
-                            text = "7 Days",
+                            text = AppI18n.tr("7 Days"),
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = if (showWeekHeatmap) FontWeight.SemiBold else FontWeight.Normal,
                             color = if (showWeekHeatmap) SocialBlockColors.Accent else onSurfaceVar
@@ -857,9 +927,9 @@ private fun ScreenTimeAnalyticsCard(
                     "${ScreenTimeTracker.formatHourRange(h)} • ${ScreenTimeTracker.formatDurationCompact(sec)}"
                 }
                 activePeakHour != null && activePeakSec > 0 -> {
-                    "Peak: ${ScreenTimeTracker.formatHourLabel(activePeakHour)} (${ScreenTimeTracker.formatDurationCompact(activePeakSec)}) • Tap any block"
+                    AppI18n.tr("Peak: ${ScreenTimeTracker.formatHourLabel(activePeakHour)} (${ScreenTimeTracker.formatDurationCompact(activePeakSec)}) • Tap any block")
                 }
-                else -> "No hourly activity recorded in this window yet"
+                else -> AppI18n.tr("No hourly activity recorded in this window yet")
             }
             Text(
                 text = heatmapSubtitle,
@@ -959,7 +1029,8 @@ private fun ServiceHealthCard(
     health: ServiceHealthSnapshot,
     onRefresh: () -> Unit,
     onSelectPermission: (ShieldPermissionItem) -> Unit,
-    onOpenAndroid12Guide: () -> Unit
+    onOpenAndroid12Guide: () -> Unit,
+    onOpenGuidedVideo: () -> Unit
 ) {
     val allItems = ShieldPermissionItem.entries
     val grantedCount = allItems.count { it.isGranted(health) }
@@ -977,9 +1048,9 @@ private fun ServiceHealthCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
-                    Text("Shield Permissions & Health", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Text(AppI18n.tr("Shield Permissions & Health"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                     Text(
-                        "$grantedCount/${allItems.size} active • ${ServiceHealthChecker.androidVersionLabel()}",
+                        AppI18n.tr("$grantedCount/${allItems.size} active • ${ServiceHealthChecker.androidVersionLabel()}"),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -990,12 +1061,15 @@ private fun ServiceHealthCard(
                     height = 36.dp,
                     contentPadding = PaddingValues(horizontal = 12.dp)
                 ) {
-                    Text("Refresh", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+                    Text(AppI18n.tr("Refresh"), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
                 }
             }
             LiquidProgressBar(
                 progress = grantedCount.toFloat() / allItems.size.toFloat(),
                 height = 6.dp
+            )
+            GuidedVideoCtaBanner(
+                onClick = onOpenGuidedVideo
             )
             allItems.forEach { item ->
                 GuidedPermissionCard(
@@ -1011,7 +1085,7 @@ private fun ServiceHealthCard(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
-                    text = DeviceSetupGuideProvider.buttonLabel(),
+                    text = AppI18n.tr(DeviceSetupGuideProvider.buttonLabel()),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Medium
                 )
@@ -1067,13 +1141,13 @@ private fun OpenSourceCard() {
                     Spacer(Modifier.width(12.dp))
                     Column {
                         Text(
-                            text = "Open Source Project",
+                            text = AppI18n.tr("Open Source Project"),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold,
                             color = onSurface
                         )
                         Text(
-                            text = "Free, transparent & community-driven",
+                            text = AppI18n.tr("Free, transparent & community-driven"),
                             style = MaterialTheme.typography.bodySmall,
                             color = onSurfaceVar
                         )
@@ -1081,7 +1155,7 @@ private fun OpenSourceCard() {
                 }
                 GlassPillBadge(accent = true) {
                     Text(
-                        text = "MIT License",
+                        text = AppI18n.tr("MIT License"),
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.SemiBold,
                         color = SocialBlockColors.Accent,
@@ -1092,7 +1166,7 @@ private fun OpenSourceCard() {
 
             Spacer(Modifier.height(12.dp))
             Text(
-                text = "SocialBlock is completely open-sourced under the MIT License. Anyone can inspect the code, fork it, report issues, or contribute improvements on GitHub.",
+                text = AppI18n.tr("SocialBlock is completely open-sourced under the MIT License. Anyone can inspect the code, fork it, report issues, or contribute improvements on GitHub."),
                 style = MaterialTheme.typography.bodySmall,
                 color = onSurfaceVar
             )
@@ -1114,7 +1188,7 @@ private fun OpenSourceCard() {
                         modifier = Modifier.size(16.dp)
                     )
                     Text(
-                        text = "Contribute on GitHub",
+                        text = AppI18n.tr("Contribute on GitHub"),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1
@@ -1127,7 +1201,7 @@ private fun OpenSourceCard() {
                     contentPadding = PaddingValues(horizontal = 14.dp)
                 ) {
                     Text(
-                        text = "License",
+                        text = AppI18n.tr("License"),
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Medium,
                         maxLines = 1
@@ -1190,12 +1264,12 @@ private fun AboutAndDeveloperCard(
             ) {
                 Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
                     Text(
-                        text = "About & Developer",
+                        text = AppI18n.tr("About & Developer"),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold
                     )
                     Text(
-                        text = "Version ${BuildConfig.VERSION_NAME}",
+                        text = AppI18n.tr("Version ${BuildConfig.VERSION_NAME}"),
                         style = MaterialTheme.typography.bodySmall,
                         color = onSurfaceVar
                     )
@@ -1259,20 +1333,20 @@ private fun AboutAndDeveloperCard(
                         Spacer(Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Play Store Updates",
+                                text = AppI18n.tr("Play Store Updates"),
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.SemiBold
                             )
                             val statusText = when (val st = updateState) {
-                                PlayUpdateState.Idle -> "Check Google Play for the latest release"
-                                PlayUpdateState.Checking -> "Checking Google Play Store..."
-                                is PlayUpdateState.UpToDate -> "You're up to date (v${BuildConfig.VERSION_NAME})"
-                                is PlayUpdateState.UpdateAvailable -> "New update available (Build ${st.availableVersionCode})"
+                                PlayUpdateState.Idle -> AppI18n.tr("Check Google Play for the latest release")
+                                PlayUpdateState.Checking -> AppI18n.tr("Checking Google Play Store...")
+                                is PlayUpdateState.UpToDate -> AppI18n.tr("You're up to date (v${BuildConfig.VERSION_NAME})")
+                                is PlayUpdateState.UpdateAvailable -> AppI18n.tr("New update available (Build ${st.availableVersionCode})")
                                 is PlayUpdateState.Downloading -> {
                                     val pct = ((st.bytesDownloaded * 100L) / st.totalBytes.coerceAtLeast(1L)).coerceIn(0L, 100L)
-                                    "Downloading update... $pct%"
+                                    AppI18n.tr("Downloading update... $pct%")
                                 }
-                                PlayUpdateState.ReadyToInstall -> "Update downloaded — tap to restart & install"
+                                PlayUpdateState.ReadyToInstall -> AppI18n.tr("Update downloaded — tap to restart & install")
                                 is PlayUpdateState.StoreUnavailable -> st.message
                             }
                             Text(
@@ -1313,11 +1387,11 @@ private fun AboutAndDeveloperCard(
                         ) {
                             Text(
                                 text = when (updateState) {
-                                    is PlayUpdateState.UpdateAvailable -> "Update Now"
-                                    PlayUpdateState.ReadyToInstall -> "Restart & Install"
-                                    PlayUpdateState.Checking -> "Checking..."
-                                    is PlayUpdateState.Downloading -> "Downloading..."
-                                    else -> "Check for Updates"
+                                    is PlayUpdateState.UpdateAvailable -> AppI18n.tr("Update Now")
+                                    PlayUpdateState.ReadyToInstall -> AppI18n.tr("Restart & Install")
+                                    PlayUpdateState.Checking -> AppI18n.tr("Checking...")
+                                    is PlayUpdateState.Downloading -> AppI18n.tr("Downloading...")
+                                    else -> AppI18n.tr("Check for Updates")
                                 },
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.SemiBold,
@@ -1332,11 +1406,11 @@ private fun AboutAndDeveloperCard(
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Shop,
-                                contentDescription = "Open Play Store",
+                                contentDescription = AppI18n.tr("Open Play Store"),
                                 modifier = Modifier.size(16.dp)
                             )
                             Text(
-                                text = "Play Store",
+                                text = AppI18n.tr("Play Store"),
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.Medium,
                                 maxLines = 1
@@ -1354,9 +1428,9 @@ private fun AboutAndDeveloperCard(
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
-                                Text("Auto-Check Updates", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+                                Text(AppI18n.tr("Auto-Check Updates"), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
                                 Text(
-                                    "Check Play Store automatically on launch",
+                                    AppI18n.tr("Check Play Store automatically on launch"),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = onSurfaceVar
                                 )
@@ -1376,7 +1450,7 @@ private fun AboutAndDeveloperCard(
 
             // Built & Designed By Section
             Text(
-                text = "BUILT & DESIGNED BY",
+                text = AppI18n.tr("BUILT & DESIGNED BY"),
                 style = MaterialTheme.typography.labelSmall,
                 color = onSurfaceVar,
                 letterSpacing = 1.sp
@@ -1398,13 +1472,13 @@ private fun AboutAndDeveloperCard(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 DeveloperInfoRow(
                     icon = Icons.Rounded.Language,
-                    label = "Website",
+                    label = AppI18n.tr("Website"),
                     value = "neosparkx.com",
                     onClick = { openUrl("https://neosparkx.com") }
                 )
                 DeveloperInfoRow(
                     icon = Icons.Rounded.Email,
-                    label = "Contact",
+                    label = AppI18n.tr("Contact"),
                     value = "abrar@neosparkx.com",
                     onClick = { openEmail("abrar@neosparkx.com") }
                 )
@@ -1416,7 +1490,7 @@ private fun AboutAndDeveloperCard(
                 )
                 DeveloperInfoRow(
                     icon = Icons.Rounded.PrivacyTip,
-                    label = "Privacy Policy",
+                    label = AppI18n.tr("Privacy Policy"),
                     value = "On-Device • Zero Data Collected",
                     onClick = { openUrl("https://github.com/nabil24024004/Social-Block/blob/main/PRIVACY_POLICY.md") }
                 )
@@ -1424,7 +1498,7 @@ private fun AboutAndDeveloperCard(
 
             Spacer(Modifier.height(14.dp))
             Text(
-                text = "SocialBlock v${BuildConfig.VERSION_NAME} • Built by NeosparkX",
+                text = AppI18n.tr("SocialBlock v${BuildConfig.VERSION_NAME} • Built by NeosparkX"),
                 style = MaterialTheme.typography.labelSmall,
                 color = onSurfaceVar,
                 textAlign = TextAlign.Center,
@@ -1484,7 +1558,7 @@ private fun DeveloperInfoRow(
             }
             Icon(
                 imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
-                contentDescription = "Open $label",
+                contentDescription = AppI18n.tr("Open $label"),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(16.dp)
             )

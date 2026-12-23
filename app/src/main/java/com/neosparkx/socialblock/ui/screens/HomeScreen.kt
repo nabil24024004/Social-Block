@@ -1,5 +1,7 @@
 package com.neosparkx.socialblock.ui.screens
 
+import com.neosparkx.socialblock.i18n.AppI18n
+
 import android.os.SystemClock
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -34,6 +36,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.Shield
@@ -60,7 +63,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
@@ -87,6 +89,7 @@ import com.neosparkx.socialblock.data.ScreenTimeTracker
 import com.neosparkx.socialblock.data.SleepPhase
 import com.neosparkx.socialblock.model.AccountMode
 import com.neosparkx.socialblock.model.Platform
+import com.neosparkx.socialblock.model.ThemeMode
 import com.neosparkx.socialblock.ui.adaptive.AdaptiveTwoPaneSection
 import com.neosparkx.socialblock.ui.adaptive.LocalAdaptiveWindowInfo
 import com.neosparkx.socialblock.ui.glass.GlassMotion
@@ -118,7 +121,8 @@ fun HomeScreen(
     onQuickStartFocus: (Int) -> Unit,
     onNavigateToBlocking: () -> Unit,
     onNavigateToSleep: () -> Unit,
-    onExitKidModeRequest: () -> Unit
+    onExitKidModeRequest: () -> Unit,
+    onToggleTheme: (ThemeMode) -> Unit = {}
 ) {
     val todaySec = screenTime.todayTotalSeconds
     val goalMinutes = settings.dailyGoalMinutes.coerceAtLeast(10)
@@ -219,16 +223,21 @@ fun HomeScreen(
     ) {
         // Header Row
         item {
+            val isDarkLogo = com.neosparkx.socialblock.ui.theme.LocalSocialBlockPalette.current.isDark
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.weight(1f, fill = false).padding(end = 8.dp)
+                ) {
                     Image(
-                        painter = painterResource(R.drawable.sociallite_logo),
+                        painter = painterResource(
+                            if (isDarkLogo) R.drawable.sociallite_logo_dark else R.drawable.sociallite_logo
+                        ),
                         contentDescription = "SocialBlock",
-                        colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onSurface),
                         modifier = Modifier
                             .size(34.dp)
                             .clip(RoundedCornerShape(10.dp))
@@ -238,43 +247,61 @@ fun HomeScreen(
                         Text(
                             text = "SocialBlock",
                             style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                         Text(
                             text = when (settings.accountMode) {
-                                AccountMode.KID -> "Family Kid Mode Active"
-                                AccountMode.PARENT -> "Parent Shield • Offline"
-                                AccountMode.PERSONAL -> "Focus Shield • Offline"
+                                AccountMode.KID -> AppI18n.tr("Family Kid Mode Active")
+                                AccountMode.PARENT -> AppI18n.tr("Parent Shield • Offline")
+                                AccountMode.PERSONAL -> AppI18n.tr("Focus Shield • Offline")
                             },
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
 
-                if (settings.accountMode == AccountMode.KID) {
-                    GlassPillBadge(
-                        accent = true,
-                        onClick = onExitKidModeRequest
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    LiquidIconButton(
+                        onClick = { onToggleTheme(if (isDarkLogo) ThemeMode.LIGHT else ThemeMode.DARK) },
+                        size = 34.dp
                     ) {
-                        Icon(Icons.Rounded.Lock, contentDescription = null, tint = SocialBlockColors.Accent, modifier = Modifier.size(14.dp))
-                        Text("Parent Unlock", style = MaterialTheme.typography.labelSmall, color = SocialBlockColors.Accent, fontWeight = FontWeight.SemiBold)
-                    }
-                } else {
-                    val shieldOn = vpnActive || focusActive
-                    GlassPillBadge(accent = shieldOn) {
                         Icon(
-                            imageVector = Icons.Rounded.Shield,
-                            contentDescription = null,
-                            tint = if (shieldOn) SocialBlockColors.Accent else MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(14.dp)
+                            imageVector = if (isDarkLogo) Icons.Rounded.LightMode else Icons.Rounded.DarkMode,
+                            contentDescription = AppI18n.tr(if (isDarkLogo) "Light" else "Dark"),
+                            tint = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(18.dp)
                         )
-                        Text(
-                            text = if (focusActive) "Focus ${focusRemMin}m" else if (vpnActive) "DNS Shield On" else "Ready",
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Medium,
-                            color = if (shieldOn) SocialBlockColors.Accent else MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    if (settings.accountMode == AccountMode.KID) {
+                        GlassPillBadge(
+                            accent = true,
+                            onClick = onExitKidModeRequest
+                        ) {
+                            Icon(Icons.Rounded.Lock, contentDescription = null, tint = SocialBlockColors.Accent, modifier = Modifier.size(14.dp))
+                            Text(AppI18n.tr("Parent Unlock"), style = MaterialTheme.typography.labelSmall, color = SocialBlockColors.Accent, fontWeight = FontWeight.SemiBold)
+                        }
+                    } else {
+                        val shieldOn = vpnActive || focusActive
+                        GlassPillBadge(accent = shieldOn) {
+                            Icon(
+                                imageVector = Icons.Rounded.Shield,
+                                contentDescription = null,
+                                tint = if (shieldOn) SocialBlockColors.Accent else MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(14.dp)
+                            )
+                            Text(
+                                text = if (focusActive) AppI18n.tr("Focus ${focusRemMin}m") else if (vpnActive) AppI18n.tr("DNS Shield On") else AppI18n.tr("Ready"),
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Medium,
+                                color = if (shieldOn) SocialBlockColors.Accent else MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
                 }
             }
@@ -310,12 +337,12 @@ fun HomeScreen(
                             Spacer(Modifier.width(10.dp))
                             Column {
                                 Text(
-                                    text = if (ready) "Update Ready" else "Update Available",
+                                    text = if (ready) AppI18n.tr("Update Ready") else AppI18n.tr("Update Available"),
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.SemiBold
                                 )
                                 Text(
-                                    text = if (ready) "Restart SocialBlock to install" else "A newer version is live on Google Play",
+                                    text = if (ready) AppI18n.tr("Restart SocialBlock to install") else AppI18n.tr("A newer version is live on Google Play"),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -328,7 +355,7 @@ fun HomeScreen(
                             contentPadding = PaddingValues(horizontal = 14.dp)
                         ) {
                             Text(
-                                text = if (ready) "Install" else "Update",
+                                text = if (ready) AppI18n.tr("Install") else AppI18n.tr("Update"),
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.SemiBold
                             )
@@ -363,7 +390,7 @@ fun HomeScreen(
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = "TODAY'S SOCIAL BUDGET",
+                                        text = AppI18n.tr("TODAY'S SOCIAL BUDGET"),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         letterSpacing = 1.sp
@@ -385,9 +412,9 @@ fun HomeScreen(
                                     Spacer(Modifier.height(6.dp))
                                     Text(
                                         text = if (overGoal) {
-                                            "${ScreenTimeTracker.formatDurationCompact(overSec)} over your daily goal — start Focus to reset."
+                                            AppI18n.tr("${ScreenTimeTracker.formatDurationCompact(overSec)} over your daily goal — start Focus to reset.")
                                         } else {
-                                            "${ScreenTimeTracker.formatDurationCompact(remainingSec)} remaining inside your calm daily goal."
+                                            AppI18n.tr("${ScreenTimeTracker.formatDurationCompact(remainingSec)} remaining inside your calm daily goal.")
                                         },
                                         style = MaterialTheme.typography.bodySmall,
                                         color = if (overGoal) SocialBlockColors.Accent else MaterialTheme.colorScheme.onSurfaceVariant
@@ -451,7 +478,7 @@ fun HomeScreen(
                                             color = if (overGoal) SocialBlockColors.Accent else MaterialTheme.colorScheme.onSurface
                                         )
                                         Text(
-                                            text = if (overGoal) "over" else "used",
+                                            text = AppI18n.tr(if (overGoal) "over" else "used"),
                                             style = MaterialTheme.typography.labelSmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
@@ -468,7 +495,7 @@ fun HomeScreen(
                                     onClick = onOpenUsageAccess
                                 ) {
                                     Text(
-                                        text = "Enable Usage Access to track native apps",
+                                        text = AppI18n.tr("Enable Usage Access to track native apps"),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = SocialBlockColors.Accent,
                                         fontWeight = FontWeight.SemiBold
@@ -502,7 +529,7 @@ fun HomeScreen(
                                     if (screenTime.todayByPlatform.size > 3) {
                                         GlassPillBadge {
                                             Text(
-                                                text = "+${screenTime.todayByPlatform.size - 3} more",
+                                                text = AppI18n.tr("+${screenTime.todayByPlatform.size - 3} more"),
                                                 style = MaterialTheme.typography.labelSmall,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                                             )
@@ -585,13 +612,13 @@ fun HomeScreen(
                         ) {
                             Column {
                                 Text(
-                                    text = "Clean Social Apps",
+                                    text = AppI18n.tr("Clean Social Apps"),
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.SemiBold
                                 )
                                 if (canReorderCleanApps) {
                                     Text(
-                                        text = if (isDraggingAnyTile) "Drop to place • Syncs with Apps" else "Hold & drag to reorder",
+                                        text = if (isDraggingAnyTile) AppI18n.tr("Drop to place • Syncs with Apps") else AppI18n.tr("Hold & drag to reorder"),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = if (isDraggingAnyTile) SocialBlockColors.Accent else MaterialTheme.colorScheme.onSurfaceVariant,
                                         fontWeight = if (isDraggingAnyTile) FontWeight.SemiBold else FontWeight.Normal
@@ -599,7 +626,7 @@ fun HomeScreen(
                                 }
                             }
                             Text(
-                                text = "No Reels • No Shorts",
+                                text = AppI18n.tr("No Reels • No Shorts"),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = SocialBlockColors.Accent,
                                 fontWeight = FontWeight.Medium
@@ -857,17 +884,17 @@ fun HomeScreen(
                     ) {
                         MetricTile(
                             modifier = Modifier.weight(1f),
-                            label = "Blocked Today",
+                            label = AppI18n.tr("Blocked Today"),
                             value = "$todayBlocks",
                             accent = SocialBlockColors.Accent,
-                            subtitle = "$lifetimeBlocks lifetime"
+                            subtitle = AppI18n.tr("$lifetimeBlocks lifetime")
                         )
                         MetricTile(
                             modifier = Modifier.weight(1f),
-                            label = "Focus Logged",
+                            label = AppI18n.tr("Focus Logged"),
                             value = if (completedFocusMinutes >= 60) "${completedFocusMinutes / 60}h ${completedFocusMinutes % 60}m" else "${completedFocusMinutes}m",
                             accent = MaterialTheme.colorScheme.onSurface,
-                            subtitle = "$completedSleepNights sleep nights"
+                            subtitle = AppI18n.tr("$completedSleepNights sleep nights")
                         )
                     }
 
@@ -901,12 +928,12 @@ fun HomeScreen(
                                         Spacer(Modifier.width(12.dp))
                                         Column {
                                             Text(
-                                                text = if (focusActive) "Focus Shield Active" else "Instant Focus Sprint",
+                                                text = if (focusActive) AppI18n.tr("Focus Shield Active") else AppI18n.tr("Instant Focus Sprint"),
                                                 style = MaterialTheme.typography.titleSmall,
                                                 fontWeight = FontWeight.SemiBold
                                             )
                                             Text(
-                                                text = if (focusActive) "${focusRemMin}m left blocking native social apps" else "Block distracting apps for 25 minutes",
+                                                text = if (focusActive) AppI18n.tr("${focusRemMin}m left blocking native social apps") else AppI18n.tr("Block distracting apps for 25 minutes"),
                                                 style = MaterialTheme.typography.bodySmall,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                                             )
@@ -922,7 +949,7 @@ fun HomeScreen(
                                         modifier = Modifier.weight(1f)
                                     ) {
                                         Text(
-                                            text = if (focusActive) "Manage Session" else "Start 25m Sprint",
+                                            text = if (focusActive) AppI18n.tr("Manage Session") else AppI18n.tr("Start 25m Sprint"),
                                             style = MaterialTheme.typography.labelLarge,
                                             fontWeight = FontWeight.SemiBold
                                         )
@@ -933,7 +960,7 @@ fun HomeScreen(
                                         height = 46.dp
                                     ) {
                                         Text(
-                                            text = "All Shields",
+                                            text = AppI18n.tr("All Shields"),
                                             style = MaterialTheme.typography.labelLarge,
                                             fontWeight = FontWeight.Medium
                                         )
@@ -970,10 +997,10 @@ fun HomeScreen(
                                 Column {
                                     Text(
                                         text = when (sleepEval.phase) {
-                                            SleepPhase.SLEEP_LOCKED -> "Sleep Lock Active"
-                                            SleepPhase.WIND_DOWN -> "Wind-Down Window"
-                                            SleepPhase.MORNING_LOCK -> "Morning Lock Active"
-                                            SleepPhase.AWAKE -> if (settings.sleepEnabled) "Sleep Schedule Armed" else "Sleep Lock Off"
+                                            SleepPhase.SLEEP_LOCKED -> AppI18n.tr("Sleep Lock Active")
+                                            SleepPhase.WIND_DOWN -> AppI18n.tr("Wind-Down Window")
+                                            SleepPhase.MORNING_LOCK -> AppI18n.tr("Morning Lock Active")
+                                            SleepPhase.AWAKE -> if (settings.sleepEnabled) AppI18n.tr("Sleep Schedule Armed") else AppI18n.tr("Sleep Lock Off")
                                         },
                                         style = MaterialTheme.typography.titleSmall,
                                         fontWeight = FontWeight.SemiBold
@@ -983,7 +1010,7 @@ fun HomeScreen(
                                         text = if (settings.sleepEnabled && win != null) {
                                             "${ScheduleCalculator.formatMinutesOfDay(win.bedtimeMinutes)} → ${ScheduleCalculator.formatMinutesOfDay(win.wakeMinutes)}"
                                         } else {
-                                            "Protect nights from late-night scrolling"
+                                            AppI18n.tr("Protect nights from late-night scrolling")
                                         },
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -1044,7 +1071,7 @@ private fun CleanAppTile(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Tune,
-                            contentDescription = "Rules",
+                            contentDescription = AppI18n.tr("Rules"),
                             modifier = Modifier.size(13.dp),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )

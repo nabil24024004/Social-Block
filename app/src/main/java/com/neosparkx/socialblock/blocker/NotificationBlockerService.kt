@@ -15,6 +15,7 @@ import androidx.core.content.ContextCompat
 import com.neosparkx.socialblock.MainActivity
 import com.neosparkx.socialblock.R
 import com.neosparkx.socialblock.SocialBlockApplication
+import com.neosparkx.socialblock.i18n.trCtx
 import com.neosparkx.socialblock.model.Platform
 
 /**
@@ -92,12 +93,12 @@ class NotificationBlockerService : NotificationListenerService() {
         val displayTitle = if (originalTitle.isNotEmpty()) {
             "${platform.displayName} • $originalTitle"
         } else {
-            "${platform.displayName} via SocialBlock"
+            trCtx(this, "${platform.displayName} via SocialBlock")
         }
-        val displayBody = originalText.ifEmpty { "Tap to open cleanly inside SocialBlock" }
+        val displayBody = originalText.ifEmpty { trCtx(this, "Tap to open cleanly inside SocialBlock") }
 
         val notif = NotificationCompat.Builder(this, SocialBlockApplication.CHANNEL_REDIRECTED_SOCIAL)
-            .setSmallIcon(R.drawable.sociallite_logo)
+            .setSmallIcon(R.drawable.ic_notification_shield)
             .setContentTitle(displayTitle)
             .setContentText(displayBody)
             .setAutoCancel(true)

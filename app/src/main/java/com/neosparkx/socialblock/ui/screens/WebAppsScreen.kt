@@ -1,5 +1,7 @@
 package com.neosparkx.socialblock.ui.screens
 
+import com.neosparkx.socialblock.i18n.AppI18n
+
 import android.os.SystemClock
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -186,16 +188,16 @@ fun WebAppsScreen(
         item(key = "header") {
             Column {
                 Text(
-                    text = "Sanitized Web Apps",
+                    text = AppI18n.tr("Sanitized Web Apps"),
                     style = MaterialTheme.typography.headlineMedium,
                     fontWeight = FontWeight.Bold
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
                     text = when {
-                        isDraggingAny -> "Dragging app — drop anywhere to place. Syncs with Home."
-                        canReorder -> "Use your favorite platforms without Reels, Shorts, ads, or traps. Hold & drag any card to reorder."
-                        else -> "Use your favorite platforms without Reels, Shorts, Spotlight, ads, or infinite algorithmic traps."
+                        isDraggingAny -> AppI18n.tr("Dragging app — drop anywhere to place. Syncs with Home.")
+                        canReorder -> AppI18n.tr("Use your favorite platforms without Reels, Shorts, ads, or traps. Hold & drag any card to reorder.")
+                        else -> AppI18n.tr("Use your favorite platforms without Reels, Shorts, Spotlight, ads, or infinite algorithmic traps.")
                     },
                     style = MaterialTheme.typography.bodyMedium,
                     color = if (isDraggingAny) SocialBlockColors.Accent else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -446,7 +448,7 @@ fun WebAppsScreen(
             ) {
                 Column(modifier = Modifier.padding(18.dp)) {
                     Text(
-                        text = "WebView Engine Preferences",
+                        text = AppI18n.tr("WebView Engine Preferences"),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -457,9 +459,9 @@ fun WebAppsScreen(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
-                            Text("Force Dark Mode in Web Apps", style = MaterialTheme.typography.titleSmall)
+                            Text(AppI18n.tr("Force Dark Mode in Web Apps"), style = MaterialTheme.typography.titleSmall)
                             Text(
-                                "4-strategy CSS & algorithmic darkening",
+                                AppI18n.tr("4-strategy CSS & algorithmic darkening"),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -473,9 +475,9 @@ fun WebAppsScreen(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
-                            Text("Classic Icon Pack", style = MaterialTheme.typography.titleSmall)
+                            Text(AppI18n.tr("Classic Icon Pack"), style = MaterialTheme.typography.titleSmall)
                             Text(
-                                "Toggle between painted artwork & classic icons",
+                                AppI18n.tr("Toggle between painted artwork & classic icons"),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -485,9 +487,9 @@ fun WebAppsScreen(
                     Spacer(Modifier.height(16.dp))
                     Text(
                         text = if (settings.shortFormAllowanceMinutes == 0) {
-                            "Daily Short-Form Allowance: Strictly Blocked (0m)"
+                            AppI18n.tr("Daily Short-Form Allowance: Strictly Blocked (0m)")
                         } else {
-                            "Daily Short-Form Allowance: ${settings.shortFormAllowanceMinutes} min / day"
+                            AppI18n.tr("Daily Short-Form Allowance: ${settings.shortFormAllowanceMinutes} min / day")
                         },
                         style = MaterialTheme.typography.titleSmall
                     )
@@ -553,7 +555,7 @@ private fun WebAppPlatformCard(
                     if (nativeBlocked) {
                         GlassPillBadge(accent = true) {
                             Text(
-                                text = "Native Blocked",
+                                text = AppI18n.tr("Native Blocked"),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = SocialBlockColors.Accent,
                                 fontWeight = FontWeight.SemiBold,
@@ -579,7 +581,7 @@ private fun WebAppPlatformCard(
             ) {
                 Icon(
                     Icons.Rounded.Tune,
-                    contentDescription = "Configure ${platform.displayName}",
+                    contentDescription = AppI18n.tr("Configure ${platform.displayName}"),
                     modifier = Modifier.size(18.dp)
                 )
             }
@@ -591,7 +593,7 @@ private fun WebAppPlatformCard(
             ) {
                 Icon(
                     Icons.AutoMirrored.Rounded.OpenInNew,
-                    contentDescription = "Open ${platform.displayName}",
+                    contentDescription = AppI18n.tr("Open ${platform.displayName}"),
                     modifier = Modifier.size(17.dp)
                 )
             }
@@ -604,49 +606,49 @@ private fun buildActiveRulesSummary(platform: Platform, s: AppSettingsState): St
     val tags = mutableListOf<String>()
     when (platform) {
         Platform.INSTAGRAM -> {
-            if (r.igDmsOnly) tags += "DMs Only"
-            if (r.igBlockReels) tags += "No Reels"
-            if (r.igBlockExplore) tags += "No Explore"
-            if (r.igBlockAds) tags += "No Ads"
-            tags += "${s.igAccountSlots.size} Slot${if (s.igAccountSlots.size > 1) "s" else ""}"
+            if (r.igDmsOnly) tags += AppI18n.tr("DMs Only")
+            if (r.igBlockReels) tags += AppI18n.tr("No Reels")
+            if (r.igBlockExplore) tags += AppI18n.tr("No Explore")
+            if (r.igBlockAds) tags += AppI18n.tr("No Ads")
+            tags += AppI18n.tr("${s.igAccountSlots.size} Slot${if (s.igAccountSlots.size > 1) "s" else ""}")
         }
         Platform.YOUTUBE -> {
-            if (r.ytBlockShorts) tags += "No Shorts"
-            if (r.ytSearchOnly) tags += "Search Only"
-            if (r.ytBackgroundPlay) tags += "Bg Audio"
-            if (r.ytBlockAds) tags += "Ad Skip"
+            if (r.ytBlockShorts) tags += AppI18n.tr("No Shorts")
+            if (r.ytSearchOnly) tags += AppI18n.tr("Search Only")
+            if (r.ytBackgroundPlay) tags += AppI18n.tr("Bg Audio")
+            if (r.ytBlockAds) tags += AppI18n.tr("Ad Skip")
         }
         Platform.TIKTOK -> {
-            if (r.ttDmsOnly) tags += "DMs Only"
-            if (r.ttBlockLive) tags += "No Live"
-            if (r.ttBlockShop) tags += "No Shop"
+            if (r.ttDmsOnly) tags += AppI18n.tr("DMs Only")
+            if (r.ttBlockLive) tags += AppI18n.tr("No Live")
+            if (r.ttBlockShop) tags += AppI18n.tr("No Shop")
         }
         Platform.SNAPCHAT -> {
-            if (r.snapBlockSpotlight) tags += "No Spotlight"
-            if (r.snapBlockDiscover) tags += "No Discover"
-            if (r.snapV3Enabled) tags += "Desktop Cam"
+            if (r.snapBlockSpotlight) tags += AppI18n.tr("No Spotlight")
+            if (r.snapBlockDiscover) tags += AppI18n.tr("No Discover")
+            if (r.snapV3Enabled) tags += AppI18n.tr("Desktop Cam")
         }
         Platform.TWITTER -> {
-            if (r.twBlockForYou) tags += "Following Only"
-            if (r.twBlockTrending) tags += "No Trending"
-            if (r.twGrayscale) tags += "Grayscale"
+            if (r.twBlockForYou) tags += AppI18n.tr("Following Only")
+            if (r.twBlockTrending) tags += AppI18n.tr("No Trending")
+            if (r.twGrayscale) tags += AppI18n.tr("Grayscale")
         }
         Platform.FACEBOOK -> {
-            if (r.fbBlockReels) tags += "No Reels"
-            if (r.fbDmsOnly) tags += "Messages Only"
-            if (r.fbMarketplaceMode) tags += "Marketplace Only"
-            if (r.fbBlockAds) tags += "No Ads"
-            if (r.fbBlockSuggested) tags += "No Suggested"
+            if (r.fbBlockReels) tags += AppI18n.tr("No Reels")
+            if (r.fbDmsOnly) tags += AppI18n.tr("Messages Only")
+            if (r.fbMarketplaceMode) tags += AppI18n.tr("Marketplace Only")
+            if (r.fbBlockAds) tags += AppI18n.tr("No Ads")
+            if (r.fbBlockSuggested) tags += AppI18n.tr("No Suggested")
         }
         Platform.LINKEDIN -> {
-            if (r.liBlockNews) tags += "No News"
-            if (r.liBlockGames) tags += "No Games"
-            if (r.liBlockPromoted) tags += "No Promoted"
+            if (r.liBlockNews) tags += AppI18n.tr("No News")
+            if (r.liBlockGames) tags += AppI18n.tr("No Games")
+            if (r.liBlockPromoted) tags += AppI18n.tr("No Promoted")
         }
         Platform.REDDIT -> {
-            if (r.redditBlockPopular) tags += "No r/popular"
-            if (r.redditBlockNews) tags += "No News"
+            if (r.redditBlockPopular) tags += AppI18n.tr("No r/popular")
+            if (r.redditBlockNews) tags += AppI18n.tr("No News")
         }
     }
-    return tags.ifEmpty { listOf("Standard clean browser") }.joinToString(" • ")
+    return tags.ifEmpty { listOf(AppI18n.tr("Standard clean browser")) }.joinToString(" • ")
 }

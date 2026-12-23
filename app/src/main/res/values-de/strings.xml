@@ -14,4 +14,25 @@
     <string name="widget_desc_screen_time">Verfolge deine tägliche Social-Bildschirmzeit, den Ziel-Fortschritt und Top-Apps</string>
     <string name="widget_desc_focus_timer">Starte Fokus-Sitzungen mit einem Tipp und verfolge den Live-Countdown</string>
     <string name="widget_desc_digital_wellbeing">Digitales Wohlbefinden auf einen Blick: Bildschirmzeit, Fokus-Schild, Blockierungen und Schlafsperre</string>
+    <string name="widget_title_digital_wellbeing">Digital Wellbeing</string>
+    <string name="widget_status_shields_ready">Schilde bereit</string>
+    <string name="widget_label_screen_time_upper">BILDSCHIRMZEIT</string>
+    <string name="widget_sample_70_goal">70 % vom 1h-Ziel</string>
+    <string name="widget_label_focus_shield_upper">FOKUS-SCHILD</string>
+    <string name="widget_status_ready">Bereit</string>
+    <string name="widget_sample_45m_focused">45m heute fokussiert</string>
+    <string name="widget_label_blocked_today_upper">HEUTE BLOCKIERT</string>
+    <string name="widget_label_distractions_stopped">Ablenkungen gestoppt</string>
+    <string name="widget_label_sleep_lock_upper">SCHLAFSPERRE</string>
+    <string name="widget_label_bedtime_schedule">Schlafplan</string>
+    <string name="widget_title_focus_timer">Fokus-Timer</string>
+    <string name="widget_btn_25m_sprint">25m-Sprint</string>
+    <string name="widget_btn_45m_study">45m-Lernen</string>
+    <string name="widget_btn_90m_deep">90m-Fokus</string>
+    <string name="widget_label_distracting_locked">Ablenkende Apps gesperrt</string>
+    <string name="widget_btn_end_focus">Fokus beenden</string>
+    <string name="widget_title_screen_time">Bildschirmzeit</string>
+    <string name="widget_status_on_track">Im Plan</string>
+    <string name="widget_sample_goal_left">vom 1h-Ziel • 18m übrig</string>
+    <string name="widget_hint_clean_slate">Sauberer Start heute • Tippen für Statistiken</string>
 </resources>

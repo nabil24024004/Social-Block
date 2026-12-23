@@ -32,7 +32,7 @@
             android:layout_weight="1"
             android:ellipsize="end"
             android:maxLines="1"
-            android:text="Focus Timer"
+            android:text="@string/widget_title_focus_timer"
             android:textColor="#FFFFFFFF"
             android:textSize="13sp"
             android:textStyle="bold" />
@@ -47,7 +47,7 @@
             android:paddingTop="2dp"
             android:paddingEnd="9dp"
             android:paddingBottom="2dp"
-            android:text="Ready"
+            android:text="@string/widget_status_ready"
             android:textColor="#FFCBA6FF"
             android:textSize="10sp"
             android:textStyle="bold" />
@@ -72,7 +72,7 @@
             android:gravity="center"
             android:maxLines="1"
             android:minHeight="38dp"
-            android:text="25m Sprint"
+            android:text="@string/widget_btn_25m_sprint"
             android:textColor="#FFFFFFFF"
             android:textSize="12sp"
             android:textStyle="bold" />
@@ -87,7 +87,7 @@
             android:gravity="center"
             android:maxLines="1"
             android:minHeight="38dp"
-            android:text="45m Study"
+            android:text="@string/widget_btn_45m_study"
             android:textColor="#FFFFFFFF"
             android:textSize="12sp"
             android:textStyle="bold" />
@@ -101,7 +101,7 @@
             android:gravity="center"
             android:maxLines="1"
             android:minHeight="38dp"
-            android:text="90m Deep"
+            android:text="@string/widget_btn_90m_deep"
             android:textColor="#FFFFFFFF"
             android:textSize="12sp"
             android:textStyle="bold" />
@@ -139,7 +139,7 @@
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:text="Distracting apps locked"
+                android:text="@string/widget_label_distracting_locked"
                 android:textColor="#FFA5AAB8"
                 android:textSize="10sp" />
         </LinearLayout>
@@ -154,7 +154,7 @@
             android:maxLines="1"
             android:paddingStart="14dp"
             android:paddingEnd="14dp"
-            android:text="End Focus"
+            android:text="@string/widget_btn_end_focus"
             android:textColor="#FFFFFFFF"
             android:textSize="12sp"
             android:textStyle="bold" />

@@ -14,4 +14,25 @@
     <string name="widget_desc_screen_time">Acompanhe seu tempo de tela social hoje, o progresso da meta e os apps mais usados</string>
     <string name="widget_desc_focus_timer">Inicie sessões de Foco com um toque e acompanhe o cronômetro ao vivo</string>
     <string name="widget_desc_digital_wellbeing">Resumo de Bem-estar digital: tempo de tela, escudo de foco, bloqueios hoje e modo sono</string>
+    <string name="widget_title_digital_wellbeing">Bem-estar Digital</string>
+    <string name="widget_status_shields_ready">Escudos Prontos</string>
+    <string name="widget_label_screen_time_upper">TEMPO DE TELA</string>
+    <string name="widget_sample_70_goal">70% da meta de 1h</string>
+    <string name="widget_label_focus_shield_upper">ESCUDO DE FOCO</string>
+    <string name="widget_status_ready">Pronto</string>
+    <string name="widget_sample_45m_focused">45m focado hoje</string>
+    <string name="widget_label_blocked_today_upper">BLOQUEADO HOJE</string>
+    <string name="widget_label_distractions_stopped">distrações bloqueadas</string>
+    <string name="widget_label_sleep_lock_upper">BLOQUEIO DE SONO</string>
+    <string name="widget_label_bedtime_schedule">Agenda de sono</string>
+    <string name="widget_title_focus_timer">Timer de Foco</string>
+    <string name="widget_btn_25m_sprint">Sprint 25m</string>
+    <string name="widget_btn_45m_study">Estudo 45m</string>
+    <string name="widget_btn_90m_deep">Foco 90m</string>
+    <string name="widget_label_distracting_locked">Apps distrativos bloqueados</string>
+    <string name="widget_btn_end_focus">Encerrar Foco</string>
+    <string name="widget_title_screen_time">Tempo de Tela</string>
+    <string name="widget_status_on_track">No Ritmo</string>
+    <string name="widget_sample_goal_left">da meta de 1h • 18m restantes</string>
+    <string name="widget_hint_clean_slate">Dia limpo hoje • Toque para ver estatísticas</string>
 </resources>

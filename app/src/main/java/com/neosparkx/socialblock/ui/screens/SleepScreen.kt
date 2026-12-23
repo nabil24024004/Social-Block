@@ -1,5 +1,7 @@
 package com.neosparkx.socialblock.ui.screens
 
+import com.neosparkx.socialblock.i18n.AppI18n
+
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -114,13 +116,13 @@ fun SleepScreen(
                 ) {
                     Column {
                         Text(
-                            text = "Sleep Shield",
+                            text = AppI18n.tr("Sleep Shield"),
                             style = MaterialTheme.typography.headlineMedium,
                             fontWeight = FontWeight.Bold,
                             color = onAmbience
                         )
                         Text(
-                            text = "$completedSleepNights protected nights completed",
+                            text = AppI18n.tr("$completedSleepNights protected nights completed"),
                             style = MaterialTheme.typography.bodySmall,
                             color = onAmbienceSub
                         )
@@ -131,8 +133,8 @@ fun SleepScreen(
                             onCheckedChange = { enabled ->
                                 if (settings.sleepEnabled && !enabled) {
                                     requestStrictChallenge(
-                                        "Turn Off Sleep Shield",
-                                        "Turning off an active Sleep Shield requires a 5-minute wait and 10 math problems."
+                                        AppI18n.tr("Turn Off Sleep Shield"),
+                                        AppI18n.tr("Turning off an active Sleep Shield requires a 5-minute wait and 10 math problems.")
                                     ) {
                                         onUpdateSettings { it.copy(sleepEnabled = false) }
                                         onScheduleChanged()
@@ -160,10 +162,10 @@ fun SleepScreen(
                         ) {
                             Column(modifier = Modifier.padding(22.dp)) {
                                 val statusTitle = when (sleepEval.phase) {
-                                    SleepPhase.SLEEP_LOCKED -> "Sleep Lock Active"
-                                    SleepPhase.WIND_DOWN -> "Wind-Down Active"
-                                    SleepPhase.MORNING_LOCK -> "Morning Calm Buffer"
-                                    SleepPhase.AWAKE -> if (settings.sleepEnabled) "Armed for Tonight" else "Sleep Lock Paused"
+                                    SleepPhase.SLEEP_LOCKED -> AppI18n.tr("Sleep Lock Active")
+                                    SleepPhase.WIND_DOWN -> AppI18n.tr("Wind-Down Active")
+                                    SleepPhase.MORNING_LOCK -> AppI18n.tr("Morning Calm Buffer")
+                                    SleepPhase.AWAKE -> if (settings.sleepEnabled) AppI18n.tr("Armed for Tonight") else AppI18n.tr("Sleep Lock Paused")
                                 }
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Icon(
@@ -195,7 +197,7 @@ fun SleepScreen(
                                     color = onAmbience
                                 )
                                 Text(
-                                    text = "Bedtime ${ScheduleCalculator.formatMinutesOfDay(primaryWindow.bedtimeMinutes)} → Wake ${ScheduleCalculator.formatMinutesOfDay(primaryWindow.wakeMinutes)}",
+                                    text = AppI18n.tr("Bedtime ${ScheduleCalculator.formatMinutesOfDay(primaryWindow.bedtimeMinutes)} → Wake ${ScheduleCalculator.formatMinutesOfDay(primaryWindow.wakeMinutes)}"),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = onAmbienceSub
                                 )
@@ -209,7 +211,7 @@ fun SleepScreen(
                         ) {
                             TimeAdjustCard(
                                 modifier = Modifier.weight(1f),
-                                label = "Bedtime",
+                                label = AppI18n.tr("Bedtime"),
                                 timeText = ScheduleCalculator.formatMinutesOfDay(primaryWindow.bedtimeMinutes),
                                 icon = Icons.Rounded.Bedtime,
                                 textColor = onAmbience,
@@ -237,8 +239,8 @@ fun SleepScreen(
                                         )
                                     if (needsGuard) {
                                         requestStrictChallenge(
-                                            "Adjust Active Bedtime",
-                                            "Shortening or changing an active sleep window requires a 5-minute wait and 10 math problems.",
+                                            AppI18n.tr("Adjust Active Bedtime"),
+                                            AppI18n.tr("Shortening or changing an active sleep window requires a 5-minute wait and 10 math problems."),
                                             applyChange
                                         )
                                     } else {
@@ -248,7 +250,7 @@ fun SleepScreen(
                             )
                             TimeAdjustCard(
                                 modifier = Modifier.weight(1f),
-                                label = "Wake Up",
+                                label = AppI18n.tr("Wake Up"),
                                 timeText = ScheduleCalculator.formatMinutesOfDay(primaryWindow.wakeMinutes),
                                 icon = Icons.Rounded.WbSunny,
                                 textColor = onAmbience,
@@ -276,8 +278,8 @@ fun SleepScreen(
                                         )
                                     if (needsGuard) {
                                         requestStrictChallenge(
-                                            "Adjust Active Wake-Up Time",
-                                            "Shortening or changing an active sleep window requires a 5-minute wait and 10 math problems.",
+                                            AppI18n.tr("Adjust Active Wake-Up Time"),
+                                            AppI18n.tr("Shortening or changing an active sleep window requires a 5-minute wait and 10 math problems."),
                                             applyChange
                                         )
                                     } else {
@@ -295,7 +297,7 @@ fun SleepScreen(
                         ) {
                             Column(modifier = Modifier.padding(18.dp)) {
                                 Text(
-                                    text = "Active Nights",
+                                    text = AppI18n.tr("Active Nights"),
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.SemiBold,
                                     color = onAmbience
@@ -321,8 +323,8 @@ fun SleepScreen(
                                                     }
                                                     if (day.enabled) {
                                                         requestStrictChallenge(
-                                                            "Turn Off ${ScheduleCalculator.shortDayLabel(day.dayOfWeek)} Sleep Night",
-                                                            "Turning off an active sleep schedule day requires a 5-minute wait and 10 math problems.",
+                                                            AppI18n.tr("Turn Off ${ScheduleCalculator.shortDayLabel(day.dayOfWeek)} Sleep Night"),
+                                                            AppI18n.tr("Turning off an active sleep schedule day requires a 5-minute wait and 10 math problems."),
                                                             toggleDay
                                                         )
                                                     } else {
@@ -335,7 +337,7 @@ fun SleepScreen(
                                             contentColor = if (day.enabled) Color.White else onAmbienceSub
                                         ) {
                                             Text(
-                                                text = ScheduleCalculator.shortDayLabel(day.dayOfWeek),
+                                                text = AppI18n.tr(ScheduleCalculator.shortDayLabel(day.dayOfWeek)),
                                                 style = MaterialTheme.typography.labelMedium,
                                                 fontWeight = FontWeight.Bold
                                             )
@@ -354,7 +356,7 @@ fun SleepScreen(
                             ) {
                                 Column(modifier = Modifier.padding(18.dp)) {
                                     Text(
-                                        text = "Wind-Down Reminder",
+                                        text = AppI18n.tr("Wind-Down Reminder"),
                                         style = MaterialTheme.typography.titleSmall,
                                         fontWeight = FontWeight.SemiBold,
                                         color = onAmbience
@@ -366,13 +368,13 @@ fun SleepScreen(
                                     ) {
                                         listOf(0, 15, 30, 45, 60).forEach { mins ->
                                             LiquidChip(
-                                                label = if (mins == 0) "Off" else "${mins}m",
+                                                label = if (mins == 0) AppI18n.tr("Off") else "${mins}m",
                                                 selected = settings.sleepWindDownMinutes == mins,
                                                 onClick = {
                                                     if (mins < settings.sleepWindDownMinutes) {
                                                         requestStrictChallenge(
-                                                            if (mins == 0) "Turn Off Wind-Down Reminder" else "Reduce Wind-Down Reminder",
-                                                            "Turning off or reducing your Wind-Down Reminder requires a 5-minute wait and 10 math problems."
+                                                            if (mins == 0) AppI18n.tr("Turn Off Wind-Down Reminder") else AppI18n.tr("Reduce Wind-Down Reminder"),
+                                                            AppI18n.tr("Turning off or reducing your Wind-Down Reminder requires a 5-minute wait and 10 math problems.")
                                                         ) {
                                                             onUpdateSettings { it.copy(sleepWindDownMinutes = mins) }
                                                             onScheduleChanged()
@@ -387,14 +389,14 @@ fun SleepScreen(
                                     }
                                     Spacer(Modifier.height(14.dp))
                                     RuleToggleRow(
-                                        title = "Morning Calm Lock",
-                                        subtitle = "Keep distracting apps paused for ${settings.sleepMorningLockMinutes}m after wake-up",
+                                        title = AppI18n.tr("Morning Calm Lock"),
+                                        subtitle = AppI18n.tr("Keep distracting apps paused for ${settings.sleepMorningLockMinutes}m after wake-up"),
                                         checked = settings.sleepMorningLockEnabled
                                     ) { v ->
                                         if (settings.sleepMorningLockEnabled && !v) {
                                             requestStrictChallenge(
-                                                "Turn Off Morning Calm Lock",
-                                                "Disabling Morning Calm Lock requires a 5-minute wait and 10 math problems."
+                                                AppI18n.tr("Turn Off Morning Calm Lock"),
+                                                AppI18n.tr("Disabling Morning Calm Lock requires a 5-minute wait and 10 math problems.")
                                             ) {
                                                 onUpdateSettings { it.copy(sleepMorningLockEnabled = false) }
                                                 onScheduleChanged()
@@ -417,8 +419,8 @@ fun SleepScreen(
                                                     onClick = {
                                                         if (mins < settings.sleepMorningLockMinutes) {
                                                             requestStrictChallenge(
-                                                                "Reduce Morning Calm Lock",
-                                                                "Shortening Morning Calm Lock requires a 5-minute wait and 10 math problems."
+                                                                AppI18n.tr("Reduce Morning Calm Lock"),
+                                                                AppI18n.tr("Shortening Morning Calm Lock requires a 5-minute wait and 10 math problems.")
                                                             ) {
                                                                 onUpdateSettings { it.copy(sleepMorningLockMinutes = mins) }
                                                             }

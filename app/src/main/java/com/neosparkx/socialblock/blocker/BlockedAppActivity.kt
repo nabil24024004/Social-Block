@@ -1,6 +1,11 @@
 package com.neosparkx.socialblock.blocker
 
+import android.content.Context
 import android.content.Intent
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalLayoutDirection
+import com.neosparkx.socialblock.i18n.AppI18n
+import com.neosparkx.socialblock.i18n.LocalAppLanguage
 import android.content.res.Configuration
 import android.net.Uri
 import android.os.Bundle
@@ -52,7 +57,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
@@ -90,6 +94,10 @@ class BlockedAppActivity : ComponentActivity() {
     private var remainingMinutesState = mutableIntStateOf(0)
     private var startInChallengeState = mutableStateOf(false)
 
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppI18n.wrapContext(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -113,6 +121,11 @@ class BlockedAppActivity : ComponentActivity() {
             val startInChallenge by startInChallengeState
             val platform = Platform.fromKey(platformKey) ?: Platform.fromPackage(blockedPkg)
 
+            val activeLang = AppI18n.resolveActiveLanguageTag(this)
+            CompositionLocalProvider(
+                LocalAppLanguage provides activeLang,
+                LocalLayoutDirection provides AppI18n.layoutDirection(activeLang)
+            ) {
             SocialBlockTheme(themeMode = ThemeMode.DARK) {
                 val view = LocalView.current
                 SideEffect {
@@ -128,7 +141,7 @@ class BlockedAppActivity : ComponentActivity() {
                     remainingMinutes = remainingMinutes,
                     startInChallenge = startInChallenge,
                     challengeType = settings?.hardcoreChallengeType ?: HardcoreChallengeType.MATH,
-                    customPhrase = settings?.hardcoreCustomPhrase ?: "I choose focus over endless scrolling",
+                    customPhrase = settings?.hardcoreCustomPhrase ?: AppI18n.tr("I choose focus over endless scrolling"),
                     useClassicIcons = settings?.useClassicIcons ?: false,
                     onOpenInSocialBlock = { p ->
                         val deep = Intent(
@@ -154,6 +167,7 @@ class BlockedAppActivity : ComponentActivity() {
                         finishAndRemoveTask()
                     }
                 )
+            }
             }
         }
     }
@@ -263,58 +277,58 @@ private fun BlockedOverlayScreen(
 
     val (badgeLabel, headline, bodyText) = when (reason) {
         BlockedAppActivity.REASON_SLEEP -> Triple(
-            "SLEEP LOCK",
-            "Rest comes first.",
-            "This app is paused until your wake-up time so your brain can wind down deeply."
+            AppI18n.tr("SLEEP LOCK"),
+            AppI18n.tr("Rest comes first."),
+            AppI18n.tr("This app is paused until your wake-up time so your brain can wind down deeply.")
         )
         BlockedAppActivity.REASON_MORNING_LOCK -> Triple(
-            "MORNING LOCK",
-            "Own your morning first.",
-            "Social feeds stay quiet during your morning buffer window."
+            AppI18n.tr("MORNING LOCK"),
+            AppI18n.tr("Own your morning first."),
+            AppI18n.tr("Social feeds stay quiet during your morning buffer window.")
         )
         BlockedAppActivity.REASON_BLOCK_BOX -> Triple(
-            "BLOCK BOX ACTIVE",
-            "Locked inside Block Box.",
-            "Strict shield is protecting your attention right now."
+            AppI18n.tr("BLOCK BOX ACTIVE"),
+            AppI18n.tr("Locked inside Block Box."),
+            AppI18n.tr("Strict shield is protecting your attention right now.")
         )
         BlockedAppActivity.REASON_DAILY_LIMIT -> Triple(
-            "DAILY TIMER REACHED",
-            "You hit today's limit.",
-            "Step back for today, or open the distraction-free web version inside SocialBlock."
+            AppI18n.tr("DAILY TIMER REACHED"),
+            AppI18n.tr("You hit today's limit."),
+            AppI18n.tr("Step back for today, or open the distraction-free web version inside SocialBlock.")
         )
         BlockedAppActivity.REASON_SESSION_LIMIT -> Triple(
-            "SESSION LIMIT",
-            "Time for a quick breather.",
-            "You reached your continuous session limit for this app to prevent endless binge-scrolling."
+            AppI18n.tr("SESSION LIMIT"),
+            AppI18n.tr("Time for a quick breather."),
+            AppI18n.tr("You reached your continuous session limit for this app to prevent endless binge-scrolling.")
         )
         BlockedAppActivity.REASON_COOLDOWN -> Triple(
-            "COOLDOWN BREAK",
-            "Cooling down.",
+            AppI18n.tr("COOLDOWN BREAK"),
+            AppI18n.tr("Cooling down."),
             if (remainingMinutes > 0) {
-                "This app is resting in its mandatory cooldown break ($remainingMinutes min left)."
+                AppI18n.tr("This app is resting in its mandatory cooldown break ($remainingMinutes min left).")
             } else {
-                "This app is resting in its mandatory cooldown break before you reopen it."
+                AppI18n.tr("This app is resting in its mandatory cooldown break before you reopen it.")
             }
         )
         BlockedAppActivity.REASON_OPEN_LIMIT -> Triple(
-            "DAILY OPENS REACHED",
-            "Launch limit reached.",
-            "You've opened this app the maximum number of times allowed today."
+            AppI18n.tr("DAILY OPENS REACHED"),
+            AppI18n.tr("Launch limit reached."),
+            AppI18n.tr("You've opened this app the maximum number of times allowed today.")
         )
         BlockedAppActivity.REASON_KID_MODE -> Triple(
-            "FAMILY SHIELD",
-            "Protected by Family Mode.",
-            "Native social apps are blocked on this profile. Use SocialBlock Web Apps or ask a parent."
+            AppI18n.tr("FAMILY SHIELD"),
+            AppI18n.tr("Protected by Family Mode."),
+            AppI18n.tr("Native social apps are blocked on this profile. Use SocialBlock Web Apps or ask a parent.")
         )
         BlockedAppActivity.REASON_NATIVE_BLOCKED -> Triple(
-            "NATIVE SHIELD",
-            "Skip the infinite scroll.",
-            "Open the clean, reels-free version inside SocialBlock instead of the native app."
+            AppI18n.tr("NATIVE SHIELD"),
+            AppI18n.tr("Skip the infinite scroll."),
+            AppI18n.tr("Open the clean, reels-free version inside SocialBlock instead of the native app.")
         )
         else -> Triple(
-            "FOCUS SESSION",
-            "Stay in the zone.",
-            "Your Focus Shield is blocking distractions so you can finish what matters."
+            AppI18n.tr("FOCUS SESSION"),
+            AppI18n.tr("Stay in the zone."),
+            AppI18n.tr("Your Focus Shield is blocking distractions so you can finish what matters.")
         )
     }
 
@@ -365,20 +379,13 @@ private fun BlockedOverlayScreen(
                         .clip(RoundedCornerShape(24.dp))
                 )
             } else {
-                LiquidGlassCard(
-                    modifier = Modifier.size(84.dp),
-                    cornerRadius = 24.dp,
-                    elevated = true
-                ) {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Image(
-                            painter = painterResource(R.drawable.sociallite_logo),
-                            contentDescription = "SocialBlock",
-                            colorFilter = ColorFilter.tint(Color.White),
-                            modifier = Modifier.size(48.dp)
-                        )
-                    }
-                }
+                Image(
+                    painter = painterResource(R.drawable.sociallite_logo_dark),
+                    contentDescription = "SocialBlock",
+                    modifier = Modifier
+                        .size(84.dp)
+                        .clip(RoundedCornerShape(24.dp))
+                )
             }
 
             Spacer(Modifier.height(20.dp))
@@ -411,7 +418,7 @@ private fun BlockedOverlayScreen(
                     )
                     val hours = remainingMinutes / 60
                     val mins = remainingMinutes % 60
-                    val fmt = if (hours > 0) "${hours}h ${mins}m remaining" else "${mins}m remaining"
+                    val fmt = if (hours > 0) AppI18n.tr("${hours}h ${mins}m remaining") else AppI18n.tr("${mins}m remaining")
                     Text(
                         text = fmt,
                         style = MaterialTheme.typography.titleSmall,
@@ -432,7 +439,7 @@ private fun BlockedOverlayScreen(
                     ) {
                         Icon(Icons.AutoMirrored.Rounded.OpenInNew, contentDescription = null, modifier = Modifier.size(18.dp))
                         Text(
-                            text = "Open ${platform.displayName} in SocialBlock",
+                            text = AppI18n.tr("Open ${platform.displayName} in SocialBlock"),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
@@ -450,7 +457,7 @@ private fun BlockedOverlayScreen(
                 ) {
                     Icon(Icons.Rounded.Home, contentDescription = null, modifier = Modifier.size(18.dp))
                     Text(
-                        text = "Return to Home Screen",
+                        text = AppI18n.tr("Return to Home Screen"),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Medium,
                         maxLines = 1,
@@ -462,9 +469,9 @@ private fun BlockedOverlayScreen(
                     // Strict Lock (Hard Mode Challenge) is always enforced and cannot be bypassed.
                     val requiresChallenge = true
                     val challengeLabel = if (reason == BlockedAppActivity.REASON_KID_MODE) {
-                        "Parental PIN"
+                        AppI18n.tr("Parental PIN")
                     } else {
-                        challengeType.title
+                        AppI18n.tr(challengeType.title)
                     }
                     Spacer(Modifier.height(12.dp))
                     LiquidButton(
@@ -489,9 +496,9 @@ private fun BlockedOverlayScreen(
                         }
                         Text(
                             text = if (requiresChallenge) {
-                                "10-Min Emergency Unlock"
+                                AppI18n.tr("10-Min Emergency Unlock")
                             } else {
-                                "Allow 10-Min Post Mode"
+                                AppI18n.tr("Allow 10-Min Post Mode")
                             },
                             color = Color(0xFFD0D4DC),
                             style = MaterialTheme.typography.labelLarge,
@@ -505,7 +512,7 @@ private fun BlockedOverlayScreen(
                     if (requiresChallenge) {
                         Spacer(Modifier.height(6.dp))
                         Text(
-                            text = "Requires $challengeLabel challenge",
+                            text = AppI18n.tr("Requires $challengeLabel challenge"),
                             style = MaterialTheme.typography.labelSmall,
                             color = Color(0xFF7D828E),
                             textAlign = TextAlign.Center
@@ -551,7 +558,7 @@ private fun HardModeChallengeCard(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
-                text = type.title,
+                text = AppI18n.tr(type.title),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = Color.White
@@ -576,7 +583,7 @@ private fun HardModeChallengeCard(
                     val expected = (a + b) * c
 
                     Text(
-                        text = "Problem $step of 3",
+                        text = AppI18n.tr("Problem $step of 3"),
                         style = MaterialTheme.typography.labelMedium,
                         color = SocialBlockColors.Accent,
                         fontWeight = FontWeight.SemiBold
@@ -593,7 +600,7 @@ private fun HardModeChallengeCard(
                         value = answer,
                         onValueChange = { answer = it.filter { ch -> ch.isDigit() || ch == '-' }; error = null },
                         singleLine = true,
-                        label = { Text("Answer") },
+                        label = { Text(AppI18n.tr("Answer")) },
                         shape = RoundedCornerShape(14.dp),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier.fillMaxWidth()
@@ -623,7 +630,7 @@ private fun HardModeChallengeCard(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
-                            if (step < 3) "Next Problem" else "Unlock 10-Min Post Mode",
+                            if (step < 3) AppI18n.tr("Next Problem") else AppI18n.tr("Unlock 10-Min Post Mode"),
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.SemiBold
                         )
@@ -681,7 +688,7 @@ private fun HardModeChallengeCard(
                                 color = Color.White
                             )
                             Text(
-                                text = if (holding) "Keep holding" else "Press & Hold",
+                                text = if (holding) AppI18n.tr("Keep holding") else AppI18n.tr("Press & Hold"),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = Color(0xFFB5BAC4)
                             )
@@ -708,7 +715,7 @@ private fun HardModeChallengeCard(
                     OutlinedTextField(
                         value = typed,
                         onValueChange = { typed = it; error = null },
-                        label = { Text("Type pledge verbatim") },
+                        label = { Text(AppI18n.tr("Type pledge verbatim")) },
                         shape = RoundedCornerShape(14.dp),
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -728,7 +735,7 @@ private fun HardModeChallengeCard(
                         style = LiquidButtonStyle.Accent,
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("Verify Pledge", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                        Text(AppI18n.tr("Verify Pledge"), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
                     }
                 }
 
@@ -742,7 +749,7 @@ private fun HardModeChallengeCard(
                         shape = RoundedCornerShape(14.dp),
                         visualTransformation = PasswordVisualTransformation(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-                        label = { Text("Parental PIN") },
+                        label = { Text(AppI18n.tr("Parental PIN")) },
                         modifier = Modifier.fillMaxWidth()
                     )
                     if (error != null) {
@@ -761,7 +768,7 @@ private fun HardModeChallengeCard(
                         style = LiquidButtonStyle.Accent,
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("Verify PIN", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                        Text(AppI18n.tr("Verify PIN"), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
@@ -772,7 +779,7 @@ private fun HardModeChallengeCard(
                 style = LiquidButtonStyle.SubtleGlass,
                 height = 40.dp
             ) {
-                Text("Cancel & Stay Focused", color = Color(0xFF9EA3AE), style = MaterialTheme.typography.labelLarge)
+                Text(AppI18n.tr("Cancel & Stay Focused"), color = Color(0xFF9EA3AE), style = MaterialTheme.typography.labelLarge)
             }
         }
     }

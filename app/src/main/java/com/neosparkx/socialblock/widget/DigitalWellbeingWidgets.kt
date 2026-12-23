@@ -21,6 +21,8 @@ import com.neosparkx.socialblock.data.ScheduleCalculator
 import com.neosparkx.socialblock.data.ScreenTimeSnapshot
 import com.neosparkx.socialblock.data.ScreenTimeTracker
 import com.neosparkx.socialblock.data.SleepPhase
+import com.neosparkx.socialblock.i18n.AppI18n
+import com.neosparkx.socialblock.i18n.trCtx
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -55,8 +57,8 @@ object DigitalWellbeingWidgetFormatter {
         if (!usageAccessGranted && safeSec == 0) {
             return ScreenTimeGoalSummary(
                 totalLabel = "0m",
-                subtitle = "Grant Usage Access for native stats",
-                statusBadge = "Setup",
+                subtitle = AppI18n.tr("Grant Usage Access for native stats"),
+                statusBadge = AppI18n.tr("Setup"),
                 percentLabel = "0%",
                 progressPercent = 0,
                 isOverGoal = false
@@ -73,16 +75,16 @@ object DigitalWellbeingWidgetFormatter {
         }
         val subtitle = if (overGoal) {
             val overLabel = ScreenTimeTracker.formatDurationCompact(safeSec - goalSec)
-            "$overLabel over $goalLabel goal"
+            AppI18n.tr("$overLabel over $goalLabel goal")
         } else {
             val leftLabel = ScreenTimeTracker.formatDurationCompact(goalSec - safeSec)
-            "of $goalLabel goal • $leftLabel left"
+            AppI18n.tr("of $goalLabel goal • $leftLabel left")
         }
-        val badge = when {
+        val badge = AppI18n.tr(when {
             overGoal -> "Over Goal"
             rawPct >= 80 -> "Near Limit"
             else -> "On Track"
-        }
+        })
 
         return ScreenTimeGoalSummary(
             totalLabel = totalLabel,
@@ -112,11 +114,11 @@ object DigitalWellbeingWidgetFormatter {
         val mins = ((remainingMillis + 59_999L) / 60_000L).toInt().coerceAtLeast(1)
         val h = mins / 60
         val m = mins % 60
-        return when {
+        return AppI18n.tr(when {
             h == 0 -> "${m}m left"
             m == 0 -> "${h}h left"
             else -> "${h}h ${m}m left"
-        }
+        })
     }
 }
 
@@ -218,11 +220,11 @@ class ScreenTimeWidgetProvider : AppWidgetProvider() {
                             setViewVisibility(R.id.st_empty_hint, View.VISIBLE)
                             setTextViewText(
                                 R.id.st_empty_hint,
-                                if (snapshot.usageAccessGranted) {
+                                trCtx(context, if (snapshot.usageAccessGranted) {
                                     "Clean slate today • Zero social time logged"
                                 } else {
                                     "Tap to enable Usage Access for native apps"
-                                }
+                                })
                             )
                         } else {
                             setViewVisibility(R.id.st_empty_hint, View.GONE)
@@ -362,17 +364,17 @@ class FocusTimerWidgetProvider : AppWidgetProvider() {
                     setViewVisibility(R.id.ft_active_container, View.VISIBLE)
                     setTextViewText(
                         R.id.ft_status_badge,
-                        if (blockBoxActive) "BLOCK BOX" else "FOCUS ACTIVE"
+                        trCtx(context, if (blockBoxActive) "BLOCK BOX" else "FOCUS ACTIVE")
                     )
                     setTextViewText(
                         R.id.ft_active_subtitle,
-                        if (blockBoxActive) {
+                        trCtx(context, if (blockBoxActive) {
                             "Strict Hard Mode lockbox active"
                         } else if (lockedByHardMode) {
                             "Hard Mode Focus • Apps locked"
                         } else {
                             "Distracting social apps locked"
-                        }
+                        })
                     )
 
                     if (targetUntilMs > nowMs) {
@@ -382,20 +384,20 @@ class FocusTimerWidgetProvider : AppWidgetProvider() {
                         setChronometer(R.id.ft_chronometer, chronometerBase, "%s", true)
                     } else {
                         setChronometerCountDown(R.id.ft_chronometer, false)
-                        setChronometer(R.id.ft_chronometer, SystemClock.elapsedRealtime(), "Locked", false)
+                        setChronometer(R.id.ft_chronometer, SystemClock.elapsedRealtime(), trCtx(context, "Locked"), false)
                     }
 
                     if (lockedByHardMode) {
-                        setTextViewText(R.id.ft_action_btn, "Unlock")
+                        setTextViewText(R.id.ft_action_btn, trCtx(context, "Unlock"))
                         setOnClickPendingIntent(R.id.ft_action_btn, openBlockingPi)
                     } else {
-                        setTextViewText(R.id.ft_action_btn, "End Focus")
+                        setTextViewText(R.id.ft_action_btn, trCtx(context, "End Focus"))
                         setOnClickPendingIntent(R.id.ft_action_btn, stopFocusPi)
                     }
                 } else {
                     setViewVisibility(R.id.ft_active_container, View.GONE)
                     setViewVisibility(R.id.ft_idle_container, View.VISIBLE)
-                    setTextViewText(R.id.ft_status_badge, "Ready")
+                    setTextViewText(R.id.ft_status_badge, trCtx(context, "Ready"))
                     setChronometer(R.id.ft_chronometer, SystemClock.elapsedRealtime(), "%s", false)
 
                     setOnClickPendingIntent(R.id.ft_btn_25, start25Pi)
@@ -512,45 +514,45 @@ class DigitalWellbeingWidgetProvider : AppWidgetProvider() {
                 )
                 val goalLabel = ScreenTimeTracker.formatDurationCompact(settings.dailyGoalMinutes.coerceAtLeast(10) * 60)
 
-                val shieldPill = when {
+                val shieldPill = trCtx(context, when {
                     blockBoxActive -> "Block Box On"
                     focusActive -> "Focus Active"
                     sleepEval.phase == SleepPhase.SLEEP_LOCKED -> "Sleep Lock On"
                     vpnActive -> "DNS Shield On"
                     else -> "Shields Ready"
-                }
+                })
 
                 val focusValue = when {
                     blockBoxActive && settings.blockBoxUntilMillis > nowMs ->
                         DigitalWellbeingWidgetFormatter.formatMinutesRemainingShort(settings.blockBoxUntilMillis - nowMs)
-                    blockBoxActive -> "Locked"
+                    blockBoxActive -> trCtx(context, "Locked")
                     focusActive ->
                         DigitalWellbeingWidgetFormatter.formatMinutesRemainingShort(settings.focusUntilMillis - nowMs)
-                    else -> "Ready"
+                    else -> trCtx(context, "Ready")
                 }
-                val focusSub = when {
+                val focusSub = trCtx(context, when {
                     blockBoxActive -> "Block Box active"
                     focusActive -> "Focus Shield active"
                     todayFocusMin > 0 -> "${ScreenTimeTracker.formatDurationCompact(todayFocusMin * 60)} today"
                     else -> "Tap to start Focus"
-                }
+                })
 
                 val sleepValue = when {
-                    !settings.sleepEnabled -> "Off"
-                    sleepEval.phase == SleepPhase.SLEEP_LOCKED -> "Locked"
-                    sleepEval.phase == SleepPhase.MORNING_LOCK -> "Morning"
-                    sleepEval.phase == SleepPhase.WIND_DOWN -> "Wind-Down"
+                    !settings.sleepEnabled -> trCtx(context, "Off")
+                    sleepEval.phase == SleepPhase.SLEEP_LOCKED -> trCtx(context, "Locked")
+                    sleepEval.phase == SleepPhase.MORNING_LOCK -> trCtx(context, "Morning")
+                    sleepEval.phase == SleepPhase.WIND_DOWN -> trCtx(context, "Wind-Down")
                     todayWindow != null && todayWindow.enabled ->
                         DigitalWellbeingWidgetFormatter.formatMinuteOfDay12h(todayWindow.bedtimeMinutes)
-                    else -> "Scheduled"
+                    else -> trCtx(context, "Scheduled")
                 }
-                val sleepSub = when {
+                val sleepSub = trCtx(context, when {
                     !settings.sleepEnabled -> "Tap to schedule"
                     sleepEval.phase == SleepPhase.SLEEP_LOCKED -> "${ScreenTimeTracker.formatDurationCompact(sleepEval.minutesUntilTransition * 60)} to wake"
                     sleepEval.phase == SleepPhase.MORNING_LOCK -> "${sleepEval.minutesUntilTransition}m buffer left"
                     sleepEval.phase == SleepPhase.WIND_DOWN -> "Bedtime in ${sleepEval.minutesUntilTransition}m"
                     else -> "Tonight's bedtime"
-                }
+                })
 
                 val openHomePi = openTabPendingIntent(context, "home", 8401)
                 val openBlockingPi = openTabPendingIntent(context, "blocking", 8402)
@@ -570,9 +572,9 @@ class DigitalWellbeingWidgetProvider : AppWidgetProvider() {
                         setTextViewText(
                             R.id.dw_screen_time_sub,
                             if (!snapshot.usageAccessGranted && snapshot.todayTotalSeconds == 0) {
-                                "Enable Usage Access"
+                                trCtx(context, "Enable Usage Access")
                             } else {
-                                "${stSummary.percentLabel} of $goalLabel goal"
+                                trCtx(context, "${stSummary.percentLabel} of $goalLabel goal")
                             }
                         )
                         setTextColor(
@@ -586,7 +588,7 @@ class DigitalWellbeingWidgetProvider : AppWidgetProvider() {
                         setTextViewText(R.id.dw_blocks_value, todayBlocks.toString())
                         setTextViewText(
                             R.id.dw_blocks_sub,
-                            if (todayBlocks == 1) "distraction stopped" else "distractions stopped"
+                            trCtx(context, if (todayBlocks == 1) "distraction stopped" else "distractions stopped")
                         )
 
                         setTextViewText(R.id.dw_sleep_value, sleepValue)

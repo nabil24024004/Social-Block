@@ -1,5 +1,7 @@
 package com.neosparkx.socialblock.webview
 
+import com.neosparkx.socialblock.i18n.AppI18n
+
 import android.app.Activity
 import android.view.WindowManager
 import android.webkit.WebView
@@ -232,7 +234,7 @@ fun FacebookWebViewContainer(
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    text = if (rules.fbMarketplaceMode) "Marketplace" else "Facebook",
+                    text = if (rules.fbMarketplaceMode) AppI18n.tr("Marketplace") else "Facebook",
                     style = MaterialTheme.typography.titleSmall,
                     color = if (dark) Color.White else Color.Black,
                     fontWeight = FontWeight.SemiBold
@@ -242,7 +244,7 @@ fun FacebookWebViewContainer(
             if (rules.fbSessionBannerEnabled && (postsCount > 0 || adsCount > 0 || suggestedCount > 0)) {
                 GlassPillBadge(accent = true) {
                     Text(
-                        text = "$postsCount posts • ${adsCount + suggestedCount} shielded",
+                        text = AppI18n.tr("$postsCount posts • ${adsCount + suggestedCount} shielded"),
                         style = MaterialTheme.typography.labelSmall,
                         color = SocialBlockColors.Accent,
                         fontWeight = FontWeight.SemiBold
@@ -262,7 +264,7 @@ fun FacebookWebViewContainer(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Notifications,
-                            contentDescription = "Notifications",
+                            contentDescription = AppI18n.tr("Notifications"),
                             tint = if (dark) Color.White else Color.Black,
                             modifier = Modifier.size(20.dp)
                         )
@@ -279,7 +281,7 @@ fun FacebookWebViewContainer(
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.ig_nav_dm),
-                            contentDescription = "Messages",
+                            contentDescription = AppI18n.tr("Messages"),
                             tint = if (dark) Color.White else Color.Black,
                             modifier = Modifier.size(20.dp)
                         )
@@ -288,7 +290,7 @@ fun FacebookWebViewContainer(
                 IconButton(onClick = onOpenPlatformRules, modifier = Modifier.size(36.dp)) {
                     Icon(
                         imageVector = Icons.Rounded.Tune,
-                        contentDescription = "Facebook Settings",
+                        contentDescription = AppI18n.tr("Facebook Settings"),
                         tint = if (dark) Color.White else Color.Black,
                         modifier = Modifier.size(20.dp)
                     )
@@ -296,7 +298,7 @@ fun FacebookWebViewContainer(
                 IconButton(onClick = onClose, modifier = Modifier.size(36.dp)) {
                     Icon(
                         imageVector = Icons.Rounded.Close,
-                        contentDescription = "Exit Facebook",
+                        contentDescription = AppI18n.tr("Exit Facebook"),
                         tint = if (dark) Color.White else Color.Black,
                         modifier = Modifier.size(20.dp)
                     )
@@ -371,7 +373,7 @@ fun FacebookWebViewContainer(
                         modifier = Modifier.size(16.dp)
                     )
                     Text(
-                        text = "Back to chat",
+                        text = AppI18n.tr("Back to chat"),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -429,7 +431,7 @@ fun FacebookWebViewContainer(
                                     modifier = Modifier.size(13.dp)
                                 )
                                 Text(
-                                    text = "DM SCROLL-LOCK",
+                                    text = AppI18n.tr("DM SCROLL-LOCK"),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = SocialBlockColors.Accent,
                                     fontWeight = FontWeight.Bold
@@ -437,7 +439,7 @@ fun FacebookWebViewContainer(
                             }
                             Spacer(Modifier.height(12.dp))
                             Text(
-                                text = "Returning to chat",
+                                text = AppI18n.tr("Returning to chat"),
                                 style = MaterialTheme.typography.titleLarge,
                                 fontWeight = FontWeight.Bold,
                                 color = Color.White,
@@ -445,7 +447,7 @@ fun FacebookWebViewContainer(
                             )
                             Spacer(Modifier.height(6.dp))
                             Text(
-                                text = "Swiping past a shared item is blocked so you don't fall into a Reels feed.",
+                                text = AppI18n.tr("Swiping past a shared item is blocked so you don't fall into a Reels feed."),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = Color(0xFFA8ADB8),
                                 textAlign = TextAlign.Center
@@ -463,7 +465,7 @@ fun FacebookWebViewContainer(
                                     modifier = Modifier.size(17.dp)
                                 )
                                 Text(
-                                    text = "Back to chat",
+                                    text = AppI18n.tr("Back to chat"),
                                     style = MaterialTheme.typography.labelLarge,
                                     fontWeight = FontWeight.SemiBold
                                 )
@@ -499,7 +501,7 @@ fun FacebookWebViewContainer(
                         painter = painterResource(
                             if (activeTab == FbNavTab.HOME) R.drawable.ig_nav_home_fill else R.drawable.ig_nav_home
                         ),
-                        contentDescription = "Home",
+                        contentDescription = AppI18n.tr("Home"),
                         tint = if (activeTab == FbNavTab.HOME) SocialBlockColors.Accent else iconTint,
                         modifier = Modifier.size(24.dp)
                     )
@@ -513,7 +515,7 @@ fun FacebookWebViewContainer(
                 }) {
                     Icon(
                         painter = painterResource(R.drawable.ig_nav_search),
-                        contentDescription = "Search",
+                        contentDescription = AppI18n.tr("Search"),
                         tint = if (activeTab == FbNavTab.SEARCH) SocialBlockColors.Accent else iconTint,
                         modifier = Modifier.size(24.dp)
                     )
@@ -527,7 +529,7 @@ fun FacebookWebViewContainer(
                 }) {
                     Icon(
                         imageVector = Icons.Rounded.AccountCircle,
-                        contentDescription = "Profile",
+                        contentDescription = AppI18n.tr("Profile"),
                         tint = if (activeTab == FbNavTab.PROFILE) SocialBlockColors.Accent else iconTint,
                         modifier = Modifier.size(26.dp)
                     )

@@ -1,5 +1,7 @@
 package com.neosparkx.socialblock.webview
 
+import com.neosparkx.socialblock.i18n.AppI18n
+
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Context
@@ -289,7 +291,7 @@ fun SanitizedPlatformWebViewScreen(
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                        contentDescription = "Back",
+                        contentDescription = AppI18n.tr("Back"),
                         tint = if (settings.webViewDarkMode) Color.White else Color.Black
                     )
                 }
@@ -313,7 +315,7 @@ fun SanitizedPlatformWebViewScreen(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = "Shielded • SocialBlock",
+                        text = AppI18n.tr("Shielded • SocialBlock"),
                         style = MaterialTheme.typography.labelSmall,
                         color = Color(0xFF7B8190),
                         maxLines = 1
@@ -325,21 +327,21 @@ fun SanitizedPlatformWebViewScreen(
                 IconButton(onClick = { webViewRef?.reload() }) {
                     Icon(
                         imageVector = Icons.Rounded.Refresh,
-                        contentDescription = "Reload",
+                        contentDescription = AppI18n.tr("Reload"),
                         tint = if (settings.webViewDarkMode) Color.White else Color.Black
                     )
                 }
                 IconButton(onClick = onOpenPlatformRules) {
                     Icon(
                         imageVector = Icons.Rounded.Tune,
-                        contentDescription = "Platform Rules",
+                        contentDescription = AppI18n.tr("Platform Rules"),
                         tint = if (settings.webViewDarkMode) Color.White else Color.Black
                     )
                 }
                 IconButton(onClick = onClose) {
                     Icon(
                         imageVector = Icons.Rounded.Close,
-                        contentDescription = "Close",
+                        contentDescription = AppI18n.tr("Close"),
                         tint = if (settings.webViewDarkMode) Color.White else Color.Black
                     )
                 }

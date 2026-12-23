@@ -1,5 +1,7 @@
 package com.neosparkx.socialblock.ui.adaptive
 
+import com.neosparkx.socialblock.i18n.AppI18n
+
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -34,7 +36,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -213,10 +214,12 @@ fun LiquidNavigationRail(
                         .fillMaxWidth()
                         .padding(horizontal = if (expanded) 8.dp else 0.dp, vertical = 4.dp)
                 ) {
+                    val isDarkLogo = com.neosparkx.socialblock.ui.theme.LocalSocialBlockPalette.current.isDark
                     Image(
-                        painter = painterResource(R.drawable.sociallite_logo),
+                        painter = painterResource(
+                            if (isDarkLogo) R.drawable.sociallite_logo_dark else R.drawable.sociallite_logo
+                        ),
                         contentDescription = "SocialBlock",
-                        colorFilter = ColorFilter.tint(onSurface),
                         modifier = Modifier
                             .size(34.dp)
                             .clip(RoundedCornerShape(10.dp))
@@ -231,7 +234,7 @@ fun LiquidNavigationRail(
                                 maxLines = 1
                             )
                             Text(
-                                text = "Focus Shield • Offline",
+                                text = AppI18n.tr("Focus Shield • Offline"),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = onSurfaceVar,
                                 maxLines = 1
@@ -275,13 +278,13 @@ fun LiquidNavigationRail(
                             ) {
                                 Icon(
                                     imageVector = iconForTab(tab),
-                                    contentDescription = tab.label,
+                                    contentDescription = AppI18n.tr(tab.label),
                                     tint = contentTint,
                                     modifier = Modifier.size(21.dp)
                                 )
                                 Spacer(Modifier.width(12.dp))
                                 Text(
-                                    text = tab.label,
+                                    text = AppI18n.tr(tab.label),
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                                     color = if (selected) SocialBlockColors.Accent else onSurface,
@@ -302,13 +305,13 @@ fun LiquidNavigationRail(
                             ) {
                                 Icon(
                                     imageVector = iconForTab(tab),
-                                    contentDescription = tab.label,
+                                    contentDescription = AppI18n.tr(tab.label),
                                     tint = contentTint,
                                     modifier = Modifier.size(22.dp)
                                 )
                                 Spacer(Modifier.height(4.dp))
                                 Text(
-                                    text = tab.label,
+                                    text = AppI18n.tr(tab.label),
                                     fontSize = 10.sp,
                                     fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                                     color = contentTint,
@@ -366,7 +369,7 @@ fun LiquidNavigationRail(
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = "100% On-Device",
+                                text = AppI18n.tr("100% On-Device"),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = onSurfaceVar,
                                 maxLines = 1

@@ -1,5 +1,7 @@
 package com.neosparkx.socialblock.ui.screens
 
+import com.neosparkx.socialblock.i18n.AppI18n
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -91,13 +93,13 @@ fun FamilyScreen(
         item {
             Column {
                 Text(
-                    text = "Family & Parental Shield",
+                    text = AppI18n.tr("Family & Parental Shield"),
                     style = MaterialTheme.typography.headlineMedium,
                     fontWeight = FontWeight.Bold
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    text = "100% on-device parental controls protected by your salted SHA-256 Parental PIN.",
+                    text = AppI18n.tr("100% on-device parental controls protected by your salted SHA-256 Parental PIN."),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -125,13 +127,13 @@ fun FamilyScreen(
                         )
                         Spacer(Modifier.height(12.dp))
                         Text(
-                            text = "Set Your On-Device Parental PIN",
+                            text = AppI18n.tr("Set Your On-Device Parental PIN"),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
                         Spacer(Modifier.height(6.dp))
                         Text(
-                            text = "Create a local PIN to lock Kid Mode, bedtime rules, and web filters without needing any cloud account.",
+                            text = AppI18n.tr("Create a local PIN to lock Kid Mode, bedtime rules, and web filters without needing any cloud account."),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -141,7 +143,7 @@ fun FamilyScreen(
                             style = LiquidButtonStyle.Accent,
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text("Create Parental PIN", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                            Text(AppI18n.tr("Create Parental PIN"), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }
@@ -167,13 +169,13 @@ fun FamilyScreen(
                         )
                         Spacer(Modifier.height(12.dp))
                         Text(
-                            text = "Parent Controls Locked",
+                            text = AppI18n.tr("Parent Controls Locked"),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
                         Spacer(Modifier.height(6.dp))
                         Text(
-                            text = "Verify your Parental PIN to manage kid profiles, rule locks, or switch this device into Kid Mode.",
+                            text = AppI18n.tr("Verify your Parental PIN to manage kid profiles, rule locks, or switch this device into Kid Mode."),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -183,7 +185,7 @@ fun FamilyScreen(
                             style = LiquidButtonStyle.Accent,
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text("Unlock with Parental PIN", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                            Text(AppI18n.tr("Unlock with Parental PIN"), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }
@@ -198,7 +200,7 @@ fun FamilyScreen(
                 ) {
                     GlassPillBadge(accent = true) {
                         Icon(Icons.Rounded.LockOpen, contentDescription = null, tint = SocialBlockColors.Accent, modifier = Modifier.size(15.dp))
-                        Text("Session Unlocked", style = MaterialTheme.typography.labelMedium, color = SocialBlockColors.Accent, fontWeight = FontWeight.SemiBold)
+                        Text(AppI18n.tr("Session Unlocked"), style = MaterialTheme.typography.labelMedium, color = SocialBlockColors.Accent, fontWeight = FontWeight.SemiBold)
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         LiquidButton(
@@ -207,7 +209,7 @@ fun FamilyScreen(
                             height = 38.dp,
                             contentPadding = PaddingValues(horizontal = 12.dp)
                         ) {
-                            Text("Change PIN", style = MaterialTheme.typography.labelMedium)
+                            Text(AppI18n.tr("Change PIN"), style = MaterialTheme.typography.labelMedium)
                         }
                         LiquidButton(
                             onClick = { unlocked = false },
@@ -215,7 +217,7 @@ fun FamilyScreen(
                             height = 38.dp,
                             contentPadding = PaddingValues(horizontal = 12.dp)
                         ) {
-                            Text("Lock", style = MaterialTheme.typography.labelMedium)
+                            Text(AppI18n.tr("Lock"), style = MaterialTheme.typography.labelMedium)
                         }
                     }
                 }
@@ -228,7 +230,7 @@ fun FamilyScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Kid Profiles", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Text(AppI18n.tr("Kid Profiles"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                     LiquidButton(
                         onClick = { showAddKidDialog = true },
                         style = LiquidButtonStyle.Accent,
@@ -236,7 +238,7 @@ fun FamilyScreen(
                         contentPadding = PaddingValues(horizontal = 14.dp)
                     ) {
                         Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Text("Add Profile", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                        Text(AppI18n.tr("Add Profile"), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
@@ -255,10 +257,10 @@ fun FamilyScreen(
                         ) {
                             Icon(Icons.Rounded.ChildCare, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(36.dp))
                             Spacer(Modifier.height(8.dp))
-                            Text("No kid profiles yet", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                            Text(AppI18n.tr("No kid profiles yet"), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                             Spacer(Modifier.height(4.dp))
                             Text(
-                                "Create a profile with age-appropriate web filters, daily time caps, and bedtime lock.",
+                                AppI18n.tr("Create a profile with age-appropriate web filters, daily time caps, and bedtime lock."),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -295,12 +297,12 @@ fun FamilyScreen(
                                     Spacer(Modifier.width(12.dp))
                                     Column {
                                         Text(
-                                            text = "${profile.name} (Age ${profile.age})",
+                                            text = AppI18n.tr("${profile.name} (Age ${profile.age})"),
                                             style = MaterialTheme.typography.titleMedium,
                                             fontWeight = FontWeight.SemiBold
                                         )
                                         Text(
-                                            text = "${profile.dailyLimitMinutes}m/day • Sleep ${ScheduleCalculator.formatMinutesOfDay(profile.bedtimeMinutes)}–${ScheduleCalculator.formatMinutesOfDay(profile.wakeMinutes)}",
+                                            text = AppI18n.tr("${profile.dailyLimitMinutes}m/day • Sleep ${ScheduleCalculator.formatMinutesOfDay(profile.bedtimeMinutes)}–${ScheduleCalculator.formatMinutesOfDay(profile.wakeMinutes)}"),
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
@@ -310,7 +312,7 @@ fun FamilyScreen(
                                     onClick = { onDeleteKidProfile(profile.id) },
                                     size = 36.dp
                                 ) {
-                                    Icon(Icons.Rounded.DeleteOutline, contentDescription = "Delete profile", modifier = Modifier.size(18.dp))
+                                    Icon(Icons.Rounded.DeleteOutline, contentDescription = AppI18n.tr("Delete profile"), modifier = Modifier.size(18.dp))
                                 }
                             }
                             Spacer(Modifier.height(14.dp))
@@ -321,7 +323,7 @@ fun FamilyScreen(
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Text(
-                                    "Switch Device into ${profile.name}'s Kid Mode",
+                                    AppI18n.tr("Switch Device into ${profile.name}'s Kid Mode"),
                                     style = MaterialTheme.typography.labelLarge,
                                     fontWeight = FontWeight.SemiBold
                                 )
@@ -338,18 +340,18 @@ fun FamilyScreen(
                     cornerRadius = 26.dp
                 ) {
                     Column(modifier = Modifier.padding(18.dp)) {
-                        Text("Enforced Kid Safeguards", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        Text(AppI18n.tr("Enforced Kid Safeguards"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                         Spacer(Modifier.height(10.dp))
                         RuleToggleRow(
-                            title = "Force PIN for Hard Mode",
-                            subtitle = "Use Parental PIN instead of Math/Hold for override challenges",
+                            title = AppI18n.tr("Force PIN for Hard Mode"),
+                            subtitle = AppI18n.tr("Use Parental PIN instead of Math/Hold for override challenges"),
                             checked = settings.hardcoreChallengeType == HardcoreChallengeType.PIN
                         ) { v ->
                             val nextType = if (v) HardcoreChallengeType.PIN else HardcoreChallengeType.MATH
                             if (nextType != settings.hardcoreChallengeType) {
                                 pendingStrictAction = PendingStrictDisableAction(
-                                    title = "Change Hard Mode Challenge",
-                                    description = "Changing Hard Mode unlock friction to ${nextType.title} requires a 5-minute wait and 10 math problems."
+                                    title = AppI18n.tr("Change Hard Mode Challenge"),
+                                    description = AppI18n.tr("Changing Hard Mode unlock friction to ${nextType.title} requires a 5-minute wait and 10 math problems.")
                                 ) {
                                     onUpdateSettings {
                                         it.copy(
@@ -424,24 +426,24 @@ private fun AddKidProfileDialog(
         onDismissRequest = onDismiss,
         containerColor = MaterialTheme.colorScheme.surface,
         shape = RoundedCornerShape(28.dp),
-        title = { Text("New Kid Profile", fontWeight = FontWeight.Bold) },
+        title = { Text(AppI18n.tr("New Kid Profile"), fontWeight = FontWeight.Bold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
-                    label = { Text("Child's Name") },
+                    label = { Text(AppI18n.tr("Child's Name")) },
                     singleLine = true,
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier.fillMaxWidth()
                 )
-                Text("Age: $age", style = MaterialTheme.typography.labelLarge)
+                Text(AppI18n.tr("Age: $age"), style = MaterialTheme.typography.labelLarge)
                 LiquidSlider(value = age.toFloat(), onValueChange = { age = it.toInt() }, valueRange = 6f..17f, stepSize = 1f)
 
-                Text("Daily Limit: $dailyLimit min", style = MaterialTheme.typography.labelLarge)
+                Text(AppI18n.tr("Daily Limit: $dailyLimit min"), style = MaterialTheme.typography.labelLarge)
                 LiquidSlider(value = dailyLimit.toFloat(), onValueChange = { dailyLimit = (it.toInt() / 5) * 5 }, valueRange = 15f..180f, stepSize = 5f)
 
-                Text("Allowed Sanitized Web Apps:", style = MaterialTheme.typography.labelMedium)
+                Text(AppI18n.tr("Allowed Sanitized Web Apps:"), style = MaterialTheme.typography.labelMedium)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Platform.primarySeven.forEach { p ->
                         val sel = p.key in selectedPlatforms
@@ -459,7 +461,7 @@ private fun AddKidProfileDialog(
         confirmButton = {
             LiquidButton(
                 onClick = {
-                    val cleanName = name.trim().ifBlank { "Kid" }
+                    val cleanName = name.trim().ifBlank { AppI18n.tr("Kid") }
                     onSave(
                         KidProfileEntity(
                             name = cleanName,
@@ -477,7 +479,7 @@ private fun AddKidProfileDialog(
                 style = LiquidButtonStyle.Accent,
                 height = 42.dp
             ) {
-                Text("Create", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                Text(AppI18n.tr("Create"), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
             }
         },
         dismissButton = {
@@ -486,7 +488,7 @@ private fun AddKidProfileDialog(
                 style = LiquidButtonStyle.SubtleGlass,
                 height = 42.dp
             ) {
-                Text("Cancel", style = MaterialTheme.typography.labelLarge)
+                Text(AppI18n.tr("Cancel"), style = MaterialTheme.typography.labelLarge)
             }
         }
     )

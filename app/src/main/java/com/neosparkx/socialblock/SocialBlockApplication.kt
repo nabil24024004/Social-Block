@@ -9,6 +9,8 @@ import com.neosparkx.socialblock.data.ParentalPinManager
 import com.neosparkx.socialblock.data.SettingsStore
 import com.neosparkx.socialblock.data.UsageRepository
 import com.neosparkx.socialblock.data.db.SocialBlockDatabase
+import com.neosparkx.socialblock.i18n.AppI18n
+import com.neosparkx.socialblock.i18n.trCtx
 
 class SocialBlockApplication : Application() {
 
@@ -30,6 +32,7 @@ class SocialBlockApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         instance = this
+        AppI18n.init(this)
         database = SocialBlockDatabase.getInstance(this)
         settingsStore = SettingsStore(this)
         pinManager = ParentalPinManager(this)
@@ -41,38 +44,42 @@ class SocialBlockApplication : Application() {
         createNotificationChannels()
     }
 
+    fun refreshNotificationChannels() {
+        createNotificationChannels()
+    }
+
     private fun createNotificationChannels() {
         val nm = getSystemService(NotificationManager::class.java) ?: return
         val channels = listOf(
             NotificationChannel(
                 CHANNEL_VPN,
-                "Web Blocker DNS Shield",
+                trCtx(this, "Web Blocker DNS Shield"),
                 NotificationManager.IMPORTANCE_LOW
             ).apply {
-                description = "Active while local DNS distraction blocking is running."
+                description = trCtx(this@SocialBlockApplication, "Active while local DNS distraction blocking is running.")
                 setShowBadge(false)
             },
             NotificationChannel(
                 CHANNEL_YT_PLAYBACK,
-                "YouTube Background Playback",
+                trCtx(this, "YouTube Background Playback"),
                 NotificationManager.IMPORTANCE_LOW
             ).apply {
-                description = "Media controls for YouTube audio playback in SocialBlock."
+                description = trCtx(this@SocialBlockApplication, "Media controls for YouTube audio playback in SocialBlock.")
                 setShowBadge(false)
             },
             NotificationChannel(
                 CHANNEL_SLEEP_FOCUS,
-                "Sleep & Focus Reminders",
+                trCtx(this, "Sleep & Focus Reminders"),
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
-                description = "Bedtime wind-down, sleep lock, and focus session notifications."
+                description = trCtx(this@SocialBlockApplication, "Bedtime wind-down, sleep lock, and focus session notifications.")
             },
             NotificationChannel(
                 CHANNEL_REDIRECTED_SOCIAL,
-                "Redirected Social Alerts",
+                trCtx(this, "Redirected Social Alerts"),
                 NotificationManager.IMPORTANCE_DEFAULT
             ).apply {
-                description = "Social notifications rewritten to open safely inside SocialBlock."
+                description = trCtx(this@SocialBlockApplication, "Social notifications rewritten to open safely inside SocialBlock.")
             }
         )
         nm.createNotificationChannels(channels)

@@ -1,5 +1,7 @@
 package com.neosparkx.socialblock.ui.screens
 
+import com.neosparkx.socialblock.i18n.AppI18n
+
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -115,8 +117,8 @@ fun BlockingScreen(
     fun guardedShieldToggle(label: String, currentlyOn: Boolean, next: Boolean, apply: (Boolean) -> Unit) {
         if (currentlyOn && !next) {
             requestStrictChallenge(
-                "Turn Off $label",
-                "Turning off an active blocking shield requires a 5-minute wait and 10 math problems."
+                AppI18n.tr("Turn Off $label"),
+                AppI18n.tr("Turning off an active blocking shield requires a 5-minute wait and 10 math problems.")
             ) { apply(false) }
         } else {
             apply(next)
@@ -137,13 +139,13 @@ fun BlockingScreen(
         item {
             Column {
                 Text(
-                    text = "Focus & Blocking",
+                    text = AppI18n.tr("Focus & Blocking"),
                     style = MaterialTheme.typography.headlineMedium,
                     fontWeight = FontWeight.Bold
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    text = "Lock distracting native apps, kill short-form feeds, and block distraction domains via local DNS.",
+                    text = AppI18n.tr("Lock distracting native apps, kill short-form feeds, and block distraction domains via local DNS."),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -168,7 +170,7 @@ fun BlockingScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
                             Text(
-                                text = if (blockBoxActive) "BLOCK BOX LOCKED" else "FOCUS SHIELD ACTIVE",
+                                text = if (blockBoxActive) AppI18n.tr("BLOCK BOX LOCKED") else AppI18n.tr("FOCUS SHIELD ACTIVE"),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = SocialBlockColors.Accent,
                                 fontWeight = FontWeight.Bold
@@ -176,9 +178,9 @@ fun BlockingScreen(
                             Spacer(Modifier.height(4.dp))
                             Text(
                                 text = when {
-                                    blockBoxActive && blockBoxRemMin > 0 -> "$blockBoxRemMin min left • Strict Hard Mode lockbox"
-                                    blockBoxActive -> "Strict Hard Mode lockbox active"
-                                    else -> "$focusRemMin minutes remaining"
+                                    blockBoxActive && blockBoxRemMin > 0 -> AppI18n.tr("$blockBoxRemMin min left • Strict Hard Mode lockbox")
+                                    blockBoxActive -> AppI18n.tr("Strict Hard Mode lockbox active")
+                                    else -> AppI18n.tr("$focusRemMin minutes remaining")
                                 },
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.SemiBold
@@ -188,14 +190,14 @@ fun BlockingScreen(
                             onClick = {
                                 if (blockBoxActive) {
                                     requestStrictChallenge(
-                                        "Unlock Block Box Early",
-                                        "Unlocking an active Block Box requires a 5-minute wait and 10 math problems.",
+                                        AppI18n.tr("Unlock Block Box Early"),
+                                        AppI18n.tr("Unlocking an active Block Box requires a 5-minute wait and 10 math problems."),
                                         onStopBlockBox
                                     )
                                 } else {
                                     requestStrictChallenge(
-                                        "End Focus Shield Early",
-                                        "Ending an active Focus session requires a 5-minute wait and 10 math problems.",
+                                        AppI18n.tr("End Focus Shield Early"),
+                                        AppI18n.tr("Ending an active Focus session requires a 5-minute wait and 10 math problems."),
                                         onStopFocus
                                     )
                                 }
@@ -204,7 +206,7 @@ fun BlockingScreen(
                             height = 42.dp
                         ) {
                             Text(
-                                text = if (blockBoxActive) "Unlock" else "End",
+                                text = if (blockBoxActive) AppI18n.tr("Unlock") else AppI18n.tr("End"),
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.SemiBold
                             )
@@ -218,7 +220,7 @@ fun BlockingScreen(
         item {
             Column {
                 Text(
-                    text = "Focus Presets",
+                    text = AppI18n.tr("Focus Presets"),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold
                 )
@@ -232,7 +234,7 @@ fun BlockingScreen(
                         ) {
                             Image(
                                 painter = painterResource(preset.artworkRes),
-                                contentDescription = preset.title,
+                                contentDescription = AppI18n.tr(preset.title),
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -241,12 +243,12 @@ fun BlockingScreen(
                             )
                             Column(modifier = Modifier.padding(12.dp)) {
                                 Text(
-                                    text = preset.title,
+                                    text = AppI18n.tr(preset.title),
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.SemiBold
                                 )
                                 Text(
-                                    text = preset.subtitle,
+                                    text = AppI18n.tr(preset.subtitle),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -272,7 +274,7 @@ fun BlockingScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text("Custom Focus Timer", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                                Text(AppI18n.tr("Custom Focus Timer"), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                                 Text(
                                     text = if (customMinutes >= 60) "${customMinutes / 60}h ${customMinutes % 60}m" else "${customMinutes}m",
                                     style = MaterialTheme.typography.titleMedium,
@@ -309,10 +311,10 @@ fun BlockingScreen(
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
                                             text = if (blockBoxActive) {
-                                                if (blockBoxRemMin > 0) "Block Box Active • ${blockBoxRemMin}m remaining"
-                                                else "Block Box Active"
+                                                if (blockBoxRemMin > 0) AppI18n.tr("Block Box Active • ${blockBoxRemMin}m remaining")
+                                                else AppI18n.tr("Block Box Active")
                                             } else {
-                                                "What is Block Box?"
+                                                AppI18n.tr("What is Block Box?")
                                             },
                                             style = MaterialTheme.typography.labelMedium,
                                             fontWeight = FontWeight.SemiBold,
@@ -320,7 +322,7 @@ fun BlockingScreen(
                                         )
                                         Spacer(Modifier.height(2.dp))
                                         Text(
-                                            text = "A strict lockbox that locks all native social apps for the timer and always enforces your Hard Mode unlock challenge if opened early.",
+                                            text = AppI18n.tr("A strict lockbox that locks all native social apps for the timer and always enforces your Hard Mode unlock challenge if opened early."),
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
@@ -333,8 +335,8 @@ fun BlockingScreen(
                                     onClick = {
                                         if (focusActive) {
                                             requestStrictChallenge(
-                                                "End Focus Shield Early",
-                                                "Ending an active Focus session requires a 5-minute wait and 10 math problems.",
+                                                AppI18n.tr("End Focus Shield Early"),
+                                                AppI18n.tr("Ending an active Focus session requires a 5-minute wait and 10 math problems."),
                                                 onStopFocus
                                             )
                                         } else {
@@ -346,7 +348,7 @@ fun BlockingScreen(
                                     modifier = Modifier.weight(1f)
                                 ) {
                                     Text(
-                                        text = if (focusActive) "End Focus" else "Start Focus",
+                                        text = if (focusActive) AppI18n.tr("End Focus") else AppI18n.tr("Start Focus"),
                                         style = MaterialTheme.typography.labelLarge,
                                         fontWeight = FontWeight.SemiBold
                                     )
@@ -355,8 +357,8 @@ fun BlockingScreen(
                                     onClick = {
                                         if (blockBoxActive) {
                                             requestStrictChallenge(
-                                                "Unlock Block Box Early",
-                                                "Unlocking an active Block Box requires a 5-minute wait and 10 math problems.",
+                                                AppI18n.tr("Unlock Block Box Early"),
+                                                AppI18n.tr("Unlocking an active Block Box requires a 5-minute wait and 10 math problems."),
                                                 onStopBlockBox
                                             )
                                         } else {
@@ -373,7 +375,7 @@ fun BlockingScreen(
                                         modifier = Modifier.size(16.dp)
                                     )
                                     Text(
-                                        text = if (blockBoxActive) "Unlock Box" else "Lock Block Box",
+                                        text = if (blockBoxActive) AppI18n.tr("Unlock Box") else AppI18n.tr("Lock Block Box"),
                                         style = MaterialTheme.typography.labelLarge,
                                         fontWeight = if (blockBoxActive) FontWeight.SemiBold else FontWeight.Medium,
                                         maxLines = 1
@@ -389,10 +391,10 @@ fun BlockingScreen(
                         cornerRadius = 26.dp
                     ) {
                         Column(modifier = Modifier.padding(18.dp)) {
-                            Text("Hard Mode Unlock Friction", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                            Text(AppI18n.tr("Hard Mode Unlock Friction"), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                             Spacer(Modifier.height(4.dp))
                             Text(
-                                text = "Choose the challenge always required for emergency unlocks across timers, Focus & Sleep Lock.",
+                                text = AppI18n.tr("Choose the challenge always required for emergency unlocks across timers, Focus & Sleep Lock."),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -403,13 +405,13 @@ fun BlockingScreen(
                             ) {
                                 HardcoreChallengeType.entries.forEach { type ->
                                     LiquidChip(
-                                        label = type.title,
+                                        label = AppI18n.tr(type.title),
                                         selected = settings.hardcoreChallengeType == type,
                                         onClick = {
                                             if (type != settings.hardcoreChallengeType) {
                                                 requestStrictChallenge(
-                                                    "Change Hard Mode Challenge",
-                                                    "Changing Hard Mode unlock friction from ${settings.hardcoreChallengeType.title} to ${type.title} requires a 5-minute wait and 10 math problems."
+                                                    AppI18n.tr("Change Hard Mode Challenge"),
+                                                    AppI18n.tr("Changing Hard Mode unlock friction from ${settings.hardcoreChallengeType.title} to ${type.title} requires a 5-minute wait and 10 math problems.")
                                                 ) {
                                                     onUpdateSettings { it.copy(hardcoreChallengeType = type) }
                                                 }
@@ -437,12 +439,12 @@ fun BlockingScreen(
                                     Icon(Icons.Rounded.PublicOff, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface)
                                     Spacer(Modifier.width(10.dp))
                                     Column {
-                                        Text("Local DNS Web Blocker", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                                        Text(AppI18n.tr("Local DNS Web Blocker"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                                         Text(
                                             text = if (vpnActive) {
-                                                "Active • ${numberFormat.format(activeDomainCount)} domains • $vpnBlockedCount blocked"
+                                                AppI18n.tr("Active • ${numberFormat.format(activeDomainCount)} domains • $vpnBlockedCount blocked")
                                             } else {
-                                                "On-device DNS filter (zero external VPN servers)"
+                                                AppI18n.tr("On-device DNS filter (zero external VPN servers)")
                                             },
                                             style = MaterialTheme.typography.bodySmall,
                                             color = if (vpnActive) SocialBlockColors.Accent else MaterialTheme.colorScheme.onSurfaceVariant
@@ -454,8 +456,8 @@ fun BlockingScreen(
                                     onCheckedChange = { next ->
                                         if (vpnActive && !next) {
                                             requestStrictChallenge(
-                                                "Turn Off Local DNS Blocker",
-                                                "Disabling the on-device DNS web blocker requires a 5-minute wait and 10 math problems."
+                                                AppI18n.tr("Turn Off Local DNS Blocker"),
+                                                AppI18n.tr("Disabling the on-device DNS web blocker requires a 5-minute wait and 10 math problems.")
                                             ) {
                                                 onToggleDnsVpn(false)
                                             }
@@ -482,13 +484,13 @@ fun BlockingScreen(
                                         numberFormat.format(presetCount)
                                     }
                                     LiquidChip(
-                                        label = "${cat.title} ($countLabel)",
+                                        label = "${AppI18n.tr(cat.title)} ($countLabel)",
                                         selected = selected,
                                         onClick = {
                                             if (selected) {
                                                 requestStrictChallenge(
-                                                    "Turn Off ${cat.title} Filter",
-                                                    "Disabling ${cat.title} DNS blocking requires a 5-minute wait and 10 math problems."
+                                                    AppI18n.tr("Turn Off ${cat.title} Filter"),
+                                                    AppI18n.tr("Disabling ${cat.title} DNS blocking requires a 5-minute wait and 10 math problems.")
                                                 ) {
                                                     onUpdateSettings { s ->
                                                         s.copy(webBlockerCategories = s.webBlockerCategories - cat)
@@ -513,7 +515,7 @@ fun BlockingScreen(
                                 OutlinedTextField(
                                     value = newDomainInput,
                                     onValueChange = { newDomainInput = it },
-                                    placeholder = { Text("Add custom domain (e.g. example.com)") },
+                                    placeholder = { Text(AppI18n.tr("Add custom domain (e.g. example.com)")) },
                                     singleLine = true,
                                     shape = RoundedCornerShape(16.dp),
                                     modifier = Modifier.weight(1f)
@@ -529,7 +531,7 @@ fun BlockingScreen(
                                     size = 48.dp,
                                     accent = true
                                 ) {
-                                    Icon(Icons.Rounded.Add, contentDescription = "Add domain")
+                                    Icon(Icons.Rounded.Add, contentDescription = AppI18n.tr("Add domain"))
                                 }
                             }
 
@@ -543,15 +545,15 @@ fun BlockingScreen(
                                         GlassPillBadge(
                                             onClick = {
                                                 requestStrictChallenge(
-                                                    "Unblock $domain",
-                                                    "Removing $domain from your DNS blocklist requires a 5-minute wait and 10 math problems."
+                                                    AppI18n.tr("Unblock $domain"),
+                                                    AppI18n.tr("Removing $domain from your DNS blocklist requires a 5-minute wait and 10 math problems.")
                                                 ) {
                                                     onUpdateSettings { s -> s.copy(webBlockerCustomDomains = s.webBlockerCustomDomains - domain) }
                                                 }
                                             }
                                         ) {
                                             Text(domain, style = MaterialTheme.typography.labelSmall)
-                                            Icon(Icons.Rounded.Close, contentDescription = "Remove", modifier = Modifier.size(13.dp))
+                                            Icon(Icons.Rounded.Close, contentDescription = AppI18n.tr("Remove"), modifier = Modifier.size(13.dp))
                                         }
                                     }
                                 }
@@ -610,57 +612,57 @@ fun BlockingScreen(
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(Icons.Rounded.Shield, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface)
                                 Spacer(Modifier.width(8.dp))
-                                Text("Native App Short-Form Shield", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                                Text(AppI18n.tr("Native App Short-Form Shield"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                             }
                             Spacer(Modifier.height(10.dp))
                             RuleToggleRow(
-                                title = "Enable Native Short-Form Blocker",
-                                subtitle = "Auto-exit Reels, Shorts, Spotlight & FYP inside native apps",
+                                title = AppI18n.tr("Enable Native Short-Form Blocker"),
+                                subtitle = AppI18n.tr("Auto-exit Reels, Shorts, Spotlight & FYP inside native apps"),
                                 checked = settings.nativeShieldEnabled
                             ) { v ->
-                                guardedShieldToggle("Native Short-Form Blocker", settings.nativeShieldEnabled, v) { next ->
+                                guardedShieldToggle(AppI18n.tr("Native Short-Form Blocker"), settings.nativeShieldEnabled, v) { next ->
                                     onUpdateSettings { it.copy(nativeShieldEnabled = next) }
                                 }
                             }
 
                             if (settings.nativeShieldEnabled) {
-                                RuleToggleRow("Instagram Reels", "Back out of native Reels player", settings.nativeIgBlockReels) { v ->
-                                    guardedShieldToggle("Instagram Reels Shield", settings.nativeIgBlockReels, v) { next ->
+                                RuleToggleRow(AppI18n.tr("Instagram Reels"), AppI18n.tr("Back out of native Reels player"), settings.nativeIgBlockReels) { v ->
+                                    guardedShieldToggle(AppI18n.tr("Instagram Reels Shield"), settings.nativeIgBlockReels, v) { next ->
                                         onUpdateSettings { it.copy(nativeIgBlockReels = next) }
                                     }
                                 }
-                                RuleToggleRow("Instagram Explore", "Block Explore search grid", settings.nativeIgBlockExplore) { v ->
-                                    guardedShieldToggle("Instagram Explore Shield", settings.nativeIgBlockExplore, v) { next ->
+                                RuleToggleRow(AppI18n.tr("Instagram Explore"), AppI18n.tr("Block Explore search grid"), settings.nativeIgBlockExplore) { v ->
+                                    guardedShieldToggle(AppI18n.tr("Instagram Explore Shield"), settings.nativeIgBlockExplore, v) { next ->
                                         onUpdateSettings { it.copy(nativeIgBlockExplore = next) }
                                     }
                                 }
-                                RuleToggleRow("Instagram 'All Caught Up'", "Stop scrolling when suggested feed starts", settings.nativeIgCaughtUp) { v ->
-                                    guardedShieldToggle("Instagram 'All Caught Up'", settings.nativeIgCaughtUp, v) { next ->
+                                RuleToggleRow(AppI18n.tr("Instagram 'All Caught Up'"), AppI18n.tr("Stop scrolling when suggested feed starts"), settings.nativeIgCaughtUp) { v ->
+                                    guardedShieldToggle(AppI18n.tr("Instagram 'All Caught Up'"), settings.nativeIgCaughtUp, v) { next ->
                                         onUpdateSettings { it.copy(nativeIgCaughtUp = next) }
                                     }
                                 }
-                                RuleToggleRow("YouTube Shorts", "Exit native YouTube Shorts immediately", settings.nativeYtBlockShorts) { v ->
-                                    guardedShieldToggle("YouTube Shorts Shield", settings.nativeYtBlockShorts, v) { next ->
+                                RuleToggleRow(AppI18n.tr("YouTube Shorts"), AppI18n.tr("Exit native YouTube Shorts immediately"), settings.nativeYtBlockShorts) { v ->
+                                    guardedShieldToggle(AppI18n.tr("YouTube Shorts Shield"), settings.nativeYtBlockShorts, v) { next ->
                                         onUpdateSettings { it.copy(nativeYtBlockShorts = next) }
                                     }
                                 }
-                                RuleToggleRow("TikTok For You / Live / Shop", "Block native TikTok distraction tabs", settings.nativeTtBlockFyp) { v ->
-                                    guardedShieldToggle("TikTok Distraction Shield", settings.nativeTtBlockFyp, v) { next ->
+                                RuleToggleRow(AppI18n.tr("TikTok For You / Live / Shop"), AppI18n.tr("Block native TikTok distraction tabs"), settings.nativeTtBlockFyp) { v ->
+                                    guardedShieldToggle(AppI18n.tr("TikTok Distraction Shield"), settings.nativeTtBlockFyp, v) { next ->
                                         onUpdateSettings { it.copy(nativeTtBlockFyp = next, nativeTtBlockLive = next, nativeTtBlockShop = next) }
                                     }
                                 }
-                                RuleToggleRow("Snapchat Spotlight & Discover", "Keep native Snapchat focused on Chats", settings.nativeSnapBlockSpotlight) { v ->
-                                    guardedShieldToggle("Snapchat Spotlight Shield", settings.nativeSnapBlockSpotlight, v) { next ->
+                                RuleToggleRow(AppI18n.tr("Snapchat Spotlight & Discover"), AppI18n.tr("Keep native Snapchat focused on Chats"), settings.nativeSnapBlockSpotlight) { v ->
+                                    guardedShieldToggle(AppI18n.tr("Snapchat Spotlight Shield"), settings.nativeSnapBlockSpotlight, v) { next ->
                                         onUpdateSettings { it.copy(nativeSnapBlockSpotlight = next, nativeSnapBlockDiscover = next) }
                                     }
                                 }
-                                RuleToggleRow("Facebook Reels", "Auto-exit native Facebook Reels tab & player", settings.nativeFbBlockReels) { v ->
-                                    guardedShieldToggle("Facebook Reels Shield", settings.nativeFbBlockReels, v) { next ->
+                                RuleToggleRow(AppI18n.tr("Facebook Reels"), AppI18n.tr("Auto-exit native Facebook Reels tab & player"), settings.nativeFbBlockReels) { v ->
+                                    guardedShieldToggle(AppI18n.tr("Facebook Reels Shield"), settings.nativeFbBlockReels, v) { next ->
                                         onUpdateSettings { it.copy(nativeFbBlockReels = next) }
                                     }
                                 }
-                                RuleToggleRow("X / Twitter For You & Explore", "Block native X algorithmic tabs", settings.nativeTwBlockForYou) { v ->
-                                    guardedShieldToggle("X / Twitter Shield", settings.nativeTwBlockForYou, v) { next ->
+                                RuleToggleRow(AppI18n.tr("X / Twitter For You & Explore"), AppI18n.tr("Block native X algorithmic tabs"), settings.nativeTwBlockForYou) { v ->
+                                    guardedShieldToggle(AppI18n.tr("X / Twitter Shield"), settings.nativeTwBlockForYou, v) { next ->
                                         onUpdateSettings { it.copy(nativeTwBlockForYou = next, nativeTwBlockExplore = next) }
                                     }
                                 }
@@ -670,15 +672,15 @@ fun BlockingScreen(
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(Icons.Rounded.NotificationsOff, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface)
                                 Spacer(Modifier.width(8.dp))
-                                Text("Notification Shield", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                                Text(AppI18n.tr("Notification Shield"), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                             }
                             Spacer(Modifier.height(6.dp))
                             RuleToggleRow(
-                                title = "Redirect Social Notifications",
-                                subtitle = "Rewrite native social alerts to open safely inside SocialBlock",
+                                title = AppI18n.tr("Redirect Social Notifications"),
+                                subtitle = AppI18n.tr("Rewrite native social alerts to open safely inside SocialBlock"),
                                 checked = settings.notificationShieldEnabled
                             ) { v ->
-                                guardedShieldToggle("Notification Shield", settings.notificationShieldEnabled, v) { next ->
+                                guardedShieldToggle(AppI18n.tr("Notification Shield"), settings.notificationShieldEnabled, v) { next ->
                                     onUpdateSettings { it.copy(notificationShieldEnabled = next) }
                                 }
                             }

@@ -1,5 +1,7 @@
 package com.neosparkx.socialblock.ui.components
 
+import com.neosparkx.socialblock.i18n.AppI18n
+
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -234,7 +236,7 @@ fun StrictDisableChallengeDialog(
                             modifier = Modifier.size(14.dp)
                         )
                         Text(
-                            text = "MANDATORY STRICT LOCK",
+                            text = AppI18n.tr("MANDATORY STRICT LOCK"),
                             style = MaterialTheme.typography.labelSmall,
                             color = SocialBlockColors.Accent,
                             fontWeight = FontWeight.Bold
@@ -280,7 +282,7 @@ fun StrictDisableChallengeDialog(
                                     modifier = Modifier.size(14.dp)
                                 )
                                 Text(
-                                    text = if (waitComplete) "1. Wait Done" else "1. Wait 5m",
+                                    text = if (waitComplete) AppI18n.tr("1. Wait Done") else AppI18n.tr("1. Wait 5m"),
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.SemiBold,
                                     color = if (!waitComplete) SocialBlockColors.Accent else MaterialTheme.colorScheme.onSurface
@@ -303,7 +305,7 @@ fun StrictDisableChallengeDialog(
                                     modifier = Modifier.size(14.dp)
                                 )
                                 Text(
-                                    text = "2. Solve ${StrictDisableChallengeEngine.REQUIRED_MATH_PROBLEMS} Math",
+                                    text = AppI18n.tr("2. Solve ${StrictDisableChallengeEngine.REQUIRED_MATH_PROBLEMS} Math"),
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.SemiBold,
                                     color = if (waitComplete) SocialBlockColors.Accent else MaterialTheme.colorScheme.onSurfaceVariant
@@ -335,7 +337,7 @@ fun StrictDisableChallengeDialog(
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
                                 Text(
-                                    text = "Cooldown active",
+                                    text = AppI18n.tr("Cooldown active"),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -348,7 +350,7 @@ fun StrictDisableChallengeDialog(
                             cornerRadius = 16.dp
                         ) {
                             Text(
-                                text = "Keep this screen open until the 5-minute timer finishes, then solve 10 math problems to confirm. Canceling keeps your protection on and resets the timer.",
+                                text = AppI18n.tr("Keep this screen open until the 5-minute timer finishes, then solve 10 math problems to confirm. Canceling keeps your protection on and resets the timer."),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 textAlign = TextAlign.Center,
@@ -364,13 +366,13 @@ fun StrictDisableChallengeDialog(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "Problem ${problemIndex + 1} of ${problems.size}",
+                                text = AppI18n.tr("Problem ${problemIndex + 1} of ${problems.size}"),
                                 style = MaterialTheme.typography.labelLarge,
                                 color = SocialBlockColors.Accent,
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                text = "${problemIndex}/${problems.size} solved",
+                                text = AppI18n.tr("${problemIndex}/${problems.size} solved"),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -405,7 +407,7 @@ fun StrictDisableChallengeDialog(
                                 answerInput = raw.filter { it.isDigit() || it == '-' }
                                 errorMessage = null
                             },
-                            label = { Text("Enter answer") },
+                            label = { Text(AppI18n.tr("Enter answer")) },
                             singleLine = true,
                             shape = RoundedCornerShape(14.dp),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -435,7 +437,7 @@ fun StrictDisableChallengeDialog(
                                         errorMessage = null
                                     }
                                 } else {
-                                    errorMessage = "Incorrect answer — check your math and try again."
+                                    errorMessage = AppI18n.tr("Incorrect answer — check your math and try again.")
                                 }
                             },
                             style = LiquidButtonStyle.Accent,
@@ -444,9 +446,9 @@ fun StrictDisableChallengeDialog(
                         ) {
                             Text(
                                 text = if (problemIndex + 1 < problems.size) {
-                                    "Next Problem (${problemIndex + 1}/${problems.size})"
+                                    AppI18n.tr("Next Problem (${problemIndex + 1}/${problems.size})")
                                 } else {
-                                    "Confirm & Apply Change"
+                                    AppI18n.tr("Confirm & Apply Change")
                                 },
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.SemiBold
@@ -462,7 +464,7 @@ fun StrictDisableChallengeDialog(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
-                            text = "Cancel & Keep Protection On",
+                            text = AppI18n.tr("Cancel & Keep Protection On"),
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.SemiBold
                         )

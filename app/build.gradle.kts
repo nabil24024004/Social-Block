@@ -23,8 +23,8 @@ android {
         applicationId = "com.neosparkx.socialblock"
         minSdk = 31
         targetSdk = 36
-        versionCode = 5
-        versionName = "3.1.3"
+        versionCode = 6
+        versionName = "3.1.4"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {

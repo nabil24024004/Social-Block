@@ -1,5 +1,7 @@
 package com.neosparkx.socialblock.ui.components
 
+import com.neosparkx.socialblock.i18n.AppI18n
+
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -105,8 +107,8 @@ data class InstalledLaunchableApp(
  */
 object NativeAppTimerSummary {
     fun buildConstraintTags(rule: NativeAppTimerRule): List<String> {
-        if (!rule.enabled) return listOf("Paused")
-        if (rule.blockAllDay) return listOf("Always Locked")
+        if (!rule.enabled) return listOf(AppI18n.tr("Paused"))
+        if (rule.blockAllDay) return listOf(AppI18n.tr("Always Locked"))
         return buildList {
             if (rule.dailyLimitMinutes > 0) add("${formatMinutes(rule.dailyLimitMinutes)}/day")
             if (rule.sessionLimitMinutes > 0) add("${rule.sessionLimitMinutes}m session")
@@ -117,7 +119,7 @@ object NativeAppTimerSummary {
     }
 
     fun formatMinutes(minutes: Int): String = when {
-        minutes <= 0 -> "Unlimited"
+        minutes <= 0 -> AppI18n.tr("Unlimited")
         minutes < 60 -> "${minutes}m"
         minutes % 60 == 0 -> "${minutes / 60}h"
         else -> "${minutes / 60}h ${minutes % 60}m"
@@ -198,15 +200,15 @@ fun NativeAppTimersSection(
                     Spacer(Modifier.width(10.dp))
                     Column {
                         Text(
-                            text = "Native App Timers & Controls",
+                            text = AppI18n.tr("Native App Timers & Controls"),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold
                         )
                         Text(
                             text = if (activeTimersCount > 0) {
-                                "$activeTimersCount native ${if (activeTimersCount == 1) "app" else "apps"} actively controlled"
+                                AppI18n.tr("$activeTimersCount native ${if (activeTimersCount == 1) "app" else "apps"} actively controlled")
                             } else {
-                                "Daily caps, session limits, cooldowns & launch caps"
+                                AppI18n.tr("Daily caps, session limits, cooldowns & launch caps")
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = if (activeTimersCount > 0) SocialBlockColors.Accent else MaterialTheme.colorScheme.onSurfaceVariant
@@ -225,7 +227,7 @@ fun NativeAppTimersSection(
                         modifier = Modifier.size(16.dp)
                     )
                     Text(
-                        text = "Add App",
+                        text = AppI18n.tr("Add App"),
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1
@@ -253,12 +255,12 @@ fun NativeAppTimersSection(
                         Spacer(Modifier.width(10.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Grant Usage Access for exact daily timers",
+                                text = AppI18n.tr("Grant Usage Access for exact daily timers"),
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.SemiBold
                             )
                             Text(
-                                text = "Tap here to permit Usage Access so daily usage & open limits track accurately.",
+                                text = AppI18n.tr("Tap here to permit Usage Access so daily usage & open limits track accurately."),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -281,8 +283,8 @@ fun NativeAppTimersSection(
                             onToggleEnabled = { enabled ->
                                 if (rule.enabled && !enabled) {
                                     onRequestStrictChallenge(
-                                        "Pause ${rule.appLabel} Timer",
-                                        "Turning off an active native app timer requires a 5-minute wait and 10 math problems."
+                                        AppI18n.tr("Pause ${rule.appLabel} Timer"),
+                                        AppI18n.tr("Turning off an active native app timer requires a 5-minute wait and 10 math problems.")
                                     ) {
                                         onUpsertTimer(rule.copy(enabled = false))
                                     }
@@ -303,7 +305,7 @@ fun NativeAppTimersSection(
             if (installedSocialSuggestions.isNotEmpty()) {
                 Spacer(Modifier.height(14.dp))
                 Text(
-                    text = if (configuredRules.isEmpty()) "Installed Native Social Apps" else "Quick-Add Installed Social Apps",
+                    text = if (configuredRules.isEmpty()) AppI18n.tr("Installed Native Social Apps") else AppI18n.tr("Quick-Add Installed Social Apps"),
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -360,12 +362,12 @@ fun NativeAppTimersSection(
                         Spacer(Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Keep any native app in check",
+                                text = AppI18n.tr("Keep any native app in check"),
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.SemiBold
                             )
                             Text(
-                                text = "Tap \"Add App\" to set daily time limits, continuous session caps, cooldown breaks, or daily launch limits for any installed app.",
+                                text = AppI18n.tr("Tap \"Add App\" to set daily time limits, continuous session caps, cooldown breaks, or daily launch limits for any installed app."),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -417,8 +419,8 @@ fun NativeAppTimersSection(
                 editingRule = null
                 if (needsChallenge) {
                     onRequestStrictChallenge(
-                        "Weaken ${initialRule.appLabel} Timer",
-                        "Turning off or relaxing limits on an active native app timer requires a 5-minute wait and 10 math problems."
+                        AppI18n.tr("Weaken ${initialRule.appLabel} Timer"),
+                        AppI18n.tr("Turning off or relaxing limits on an active native app timer requires a 5-minute wait and 10 math problems.")
                     ) {
                         onUpsertTimer(updated)
                     }
@@ -431,8 +433,8 @@ fun NativeAppTimersSection(
                 editingRule = null
                 if (needsChallenge) {
                     onRequestStrictChallenge(
-                        "Remove ${initialRule.appLabel} Timer",
-                        "Removing an active native app timer requires a 5-minute wait and 10 math problems."
+                        AppI18n.tr("Remove ${initialRule.appLabel} Timer"),
+                        AppI18n.tr("Removing an active native app timer requires a 5-minute wait and 10 math problems.")
                     ) {
                         onRemoveTimer(initialRule.packageName)
                     }
@@ -510,7 +512,7 @@ private fun NativeAppTimerRow(
                             overflow = TextOverflow.Ellipsis
                         )
                         val usageLine = buildString {
-                            append("Today: ")
+                            append(AppI18n.tr("Today: "))
                             append(ScreenTimeTracker.formatDurationCompact(usedSec))
                             if (rule.dailyLimitMinutes > 0 && !rule.blockAllDay) {
                                 append(" / ${NativeAppTimerSummary.formatMinutes(rule.dailyLimitMinutes)}")
@@ -518,7 +520,7 @@ private fun NativeAppTimerRow(
                             if (usedOpens > 0 || rule.maxDailyOpens > 0) {
                                 append(" • $usedOpens")
                                 if (rule.maxDailyOpens > 0) append("/${rule.maxDailyOpens}")
-                                append(" opens")
+                                append(AppI18n.tr(" opens"))
                             }
                         }
                         Text(
@@ -582,7 +584,7 @@ private fun NativeAppTimerRow(
                     }
                     Icon(
                         imageVector = Icons.Rounded.Tune,
-                        contentDescription = "Configure timer",
+                        contentDescription = AppI18n.tr("Configure timer"),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(18.dp)
                     )
@@ -672,7 +674,7 @@ private fun NativeAppTimerEditorSheet(
                         val usedSec = usage?.todaySeconds ?: 0
                         val opens = usage?.todayOpens ?: 0
                         Text(
-                            text = "Used today: ${ScreenTimeTracker.formatDurationCompact(usedSec)} • $opens opens",
+                            text = AppI18n.tr("Used today: ${ScreenTimeTracker.formatDurationCompact(usedSec)} • $opens opens"),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -695,7 +697,7 @@ private fun NativeAppTimerEditorSheet(
                     style = LiquidButtonStyle.Accent,
                     height = 40.dp
                 ) {
-                    Text("Save", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                    Text(AppI18n.tr("Save"), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
                 }
             }
 
@@ -711,8 +713,8 @@ private fun NativeAppTimerEditorSheet(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 RuleToggleRow(
-                    title = "Enable Timer & Controls",
-                    subtitle = "Enforce the limits below whenever this native app opens",
+                    title = AppI18n.tr("Enable Timer & Controls"),
+                    subtitle = AppI18n.tr("Enforce the limits below whenever this native app opens"),
                     checked = enabled,
                     onCheckedChange = { enabled = it }
                 )
@@ -725,7 +727,7 @@ private fun NativeAppTimerEditorSheet(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("Daily Time Limit", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                            Text(AppI18n.tr("Daily Time Limit"), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                             Text(
                                 text = NativeAppTimerSummary.formatMinutes(dailyLimitMinutes),
                                 style = MaterialTheme.typography.titleSmall,
@@ -735,7 +737,7 @@ private fun NativeAppTimerEditorSheet(
                         }
                         Spacer(Modifier.height(2.dp))
                         Text(
-                            text = "Lock this app for the rest of the day once total screen time hits this cap.",
+                            text = AppI18n.tr("Lock this app for the rest of the day once total screen time hits this cap."),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -770,9 +772,9 @@ private fun NativeAppTimerEditorSheet(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("Session Limit (Per Sitting)", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                            Text(AppI18n.tr("Session Limit (Per Sitting)"), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                             Text(
-                                text = if (sessionLimitMinutes == 0) "Off" else "${sessionLimitMinutes}m",
+                                text = if (sessionLimitMinutes == 0) AppI18n.tr("Off") else "${sessionLimitMinutes}m",
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold,
                                 color = SocialBlockColors.Accent
@@ -780,7 +782,7 @@ private fun NativeAppTimerEditorSheet(
                         }
                         Spacer(Modifier.height(2.dp))
                         Text(
-                            text = "Stop endless scrolling by interrupting continuous usage after this many minutes.",
+                            text = AppI18n.tr("Stop endless scrolling by interrupting continuous usage after this many minutes."),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -791,7 +793,7 @@ private fun NativeAppTimerEditorSheet(
                         ) {
                             listOf(0, 5, 10, 15, 20, 30).forEach { mins ->
                                 LiquidChip(
-                                    label = if (mins == 0) "Off" else "${mins}m",
+                                    label = if (mins == 0) AppI18n.tr("Off") else "${mins}m",
                                     selected = sessionLimitMinutes == mins,
                                     onClick = { sessionLimitMinutes = mins }
                                 )
@@ -808,9 +810,9 @@ private fun NativeAppTimerEditorSheet(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("Cooldown Break", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                            Text(AppI18n.tr("Cooldown Break"), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                             Text(
-                                text = if (cooldownMinutes == 0) "Off" else "${cooldownMinutes}m",
+                                text = if (cooldownMinutes == 0) AppI18n.tr("Off") else "${cooldownMinutes}m",
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold,
                                 color = SocialBlockColors.Accent
@@ -818,7 +820,7 @@ private fun NativeAppTimerEditorSheet(
                         }
                         Spacer(Modifier.height(2.dp))
                         Text(
-                            text = "Mandatory cool-down pause after a session limit fires before reopening.",
+                            text = AppI18n.tr("Mandatory cool-down pause after a session limit fires before reopening."),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -829,7 +831,7 @@ private fun NativeAppTimerEditorSheet(
                         ) {
                             listOf(0, 5, 10, 15, 30, 60).forEach { mins ->
                                 LiquidChip(
-                                    label = if (mins == 0) "Off" else "${mins}m",
+                                    label = if (mins == 0) AppI18n.tr("Off") else "${mins}m",
                                     selected = cooldownMinutes == mins,
                                     onClick = { cooldownMinutes = mins }
                                 )
@@ -846,9 +848,9 @@ private fun NativeAppTimerEditorSheet(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("Daily Open Limit", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                            Text(AppI18n.tr("Daily Open Limit"), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                             Text(
-                                text = if (maxDailyOpens == 0) "Unlimited" else "${maxDailyOpens}× / day",
+                                text = if (maxDailyOpens == 0) AppI18n.tr("Unlimited") else AppI18n.tr("${maxDailyOpens}× / day"),
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold,
                                 color = SocialBlockColors.Accent
@@ -856,7 +858,7 @@ private fun NativeAppTimerEditorSheet(
                         }
                         Spacer(Modifier.height(2.dp))
                         Text(
-                            text = "Curb compulsive checking by capping how many times you can open this app per day.",
+                            text = AppI18n.tr("Curb compulsive checking by capping how many times you can open this app per day."),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -867,7 +869,7 @@ private fun NativeAppTimerEditorSheet(
                         ) {
                             listOf(0, 3, 5, 8, 12, 20).forEach { opens ->
                                 LiquidChip(
-                                    label = if (opens == 0) "Off" else "${opens}×",
+                                    label = if (opens == 0) AppI18n.tr("Off") else "${opens}×",
                                     selected = maxDailyOpens == opens,
                                     onClick = { maxDailyOpens = opens }
                                 )
@@ -879,8 +881,8 @@ private fun NativeAppTimerEditorSheet(
                 HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
 
                 RuleToggleRow(
-                    title = "Always Lock Native App",
-                    subtitle = "Block this app completely all day (redirects social apps into SocialBlock Web Apps)",
+                    title = AppI18n.tr("Always Lock Native App"),
+                    subtitle = AppI18n.tr("Block this app completely all day (redirects social apps into SocialBlock Web Apps)"),
                     checked = blockAllDay,
                     onCheckedChange = { blockAllDay = it }
                 )
@@ -898,7 +900,7 @@ private fun NativeAppTimerEditorSheet(
                             contentDescription = null,
                             modifier = Modifier.size(18.dp)
                         )
-                        Text("Remove App Timer", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Medium)
+                        Text(AppI18n.tr("Remove App Timer"), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Medium)
                     }
                 }
             }
@@ -959,12 +961,12 @@ private fun InstalledAppPickerSheet(
             ) {
                 Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
                     Text(
-                        text = "Choose Native App",
+                        text = AppI18n.tr("Choose Native App"),
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "Pick any installed app to configure daily limits, session caps & breaks.",
+                        text = AppI18n.tr("Pick any installed app to configure daily limits, session caps & breaks."),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -974,7 +976,7 @@ private fun InstalledAppPickerSheet(
                     style = LiquidButtonStyle.SecondaryGlass,
                     height = 38.dp
                 ) {
-                    Text("Close", style = MaterialTheme.typography.labelLarge)
+                    Text(AppI18n.tr("Close"), style = MaterialTheme.typography.labelLarge)
                 }
             }
 
@@ -982,7 +984,7 @@ private fun InstalledAppPickerSheet(
             OutlinedTextField(
                 value = searchQuery,
                 onValueChange = { searchQuery = it },
-                placeholder = { Text("Search installed apps...") },
+                placeholder = { Text(AppI18n.tr("Search installed apps...")) },
                 leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
                 singleLine = true,
                 shape = RoundedCornerShape(16.dp),
@@ -1028,11 +1030,11 @@ private fun InstalledAppPickerSheet(
                                 )
                                 Text(
                                     text = buildString {
-                                        if (app.isSocialApp) append("Social App") else append(app.packageName)
+                                        if (app.isSocialApp) append(AppI18n.tr("Social App")) else append(app.packageName)
                                         if (usedSec > 0) {
                                             append(" • ")
                                             append(ScreenTimeTracker.formatDurationCompact(usedSec))
-                                            append(" today")
+                                            append(AppI18n.tr(" today"))
                                         }
                                     },
                                     style = MaterialTheme.typography.bodySmall,
@@ -1044,7 +1046,7 @@ private fun InstalledAppPickerSheet(
                             if (configured) {
                                 GlassPillBadge(accent = true) {
                                     Text(
-                                        text = "Configured",
+                                        text = AppI18n.tr("Configured"),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = SocialBlockColors.Accent,
                                         fontWeight = FontWeight.SemiBold
@@ -1053,7 +1055,7 @@ private fun InstalledAppPickerSheet(
                             } else {
                                 Icon(
                                     imageVector = Icons.Rounded.Add,
-                                    contentDescription = "Add timer",
+                                    contentDescription = AppI18n.tr("Add timer"),
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.size(20.dp)
                                 )

@@ -1,5 +1,7 @@
 package com.neosparkx.socialblock.ui
 
+import com.neosparkx.socialblock.i18n.AppI18n
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -214,10 +216,10 @@ fun MainShell(
         val focusOrBoxActive = settings.isFocusActive(nowMs) || settings.isBlockBoxActive(nowMs)
         val railShieldActive = vpnActive || focusOrBoxActive
         val railShieldLabel = when {
-            settings.isBlockBoxActive(nowMs) -> "Block Box On"
-            settings.isFocusActive(nowMs) -> "Focus Active"
-            vpnActive -> "DNS Shield On"
-            else -> "Shields Ready"
+            settings.isBlockBoxActive(nowMs) -> AppI18n.tr("Block Box On")
+            settings.isFocusActive(nowMs) -> AppI18n.tr("Focus Active")
+            vpnActive -> AppI18n.tr("DNS Shield On")
+            else -> AppI18n.tr("Shields Ready")
         }
 
         val pagerContent: @Composable (Modifier) -> Unit = { pagerModifier ->
@@ -265,7 +267,10 @@ fun MainShell(
                             val idx = visibleTabs.indexOf(MainTab.SLEEP)
                             if (idx >= 0) scope.launch { pagerState.animateScrollToPage(idx) }
                         },
-                        onExitKidModeRequest = { showExitKidModePin = true }
+                        onExitKidModeRequest = { showExitKidModePin = true },
+                        onToggleTheme = { nextTheme ->
+                            app.settingsStore.update { it.copy(themeMode = nextTheme) }
+                        }
                     )
 
                     MainTab.WEBAPPS -> WebAppsScreen(
@@ -479,13 +484,13 @@ fun MainShell(
                             val tint = if (selected) activeColor else inactiveColor
                             Icon(
                                 imageVector = iconForTab(tab),
-                                contentDescription = tab.label,
+                                contentDescription = AppI18n.tr(tab.label),
                                 tint = tint,
                                 modifier = Modifier.size(21.dp)
                             )
                             if (visibleTabs.size <= 5 || selected) {
                                 Text(
-                                    text = tab.label,
+                                    text = AppI18n.tr(tab.label),
                                     fontSize = 10.sp,
                                     fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                                     color = tint,
@@ -567,8 +572,8 @@ fun MainShell(
         // Parental PIN verification to exit Kid Mode
         if (showExitKidModePin) {
             ParentalPinVerifyDialog(
-                title = "Exit Kid Mode",
-                subtitle = "Enter your Parental PIN to return to Parent / Personal Mode.",
+                title = AppI18n.tr("Exit Kid Mode"),
+                subtitle = AppI18n.tr("Enter your Parental PIN to return to Parent / Personal Mode."),
                 pinManager = app.pinManager,
                 onVerified = {
                     app.settingsStore.update {

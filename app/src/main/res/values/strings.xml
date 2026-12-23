@@ -14,4 +14,25 @@
     <string name="widget_desc_screen_time">Track today\'s social screen time, daily goal progress, and top distracting apps</string>
     <string name="widget_desc_focus_timer">Start one-tap Focus sessions and monitor your live Focus countdown timer</string>
     <string name="widget_desc_digital_wellbeing">All-in-one Digital Wellbeing summary: screen time, focus shield, blocks today, and sleep lock</string>
+    <string name="widget_title_digital_wellbeing">Digital Wellbeing</string>
+    <string name="widget_status_shields_ready">Shields Ready</string>
+    <string name="widget_label_screen_time_upper">SCREEN TIME</string>
+    <string name="widget_sample_70_goal">70% of 1h goal</string>
+    <string name="widget_label_focus_shield_upper">FOCUS SHIELD</string>
+    <string name="widget_status_ready">Ready</string>
+    <string name="widget_sample_45m_focused">45m focused today</string>
+    <string name="widget_label_blocked_today_upper">BLOCKED TODAY</string>
+    <string name="widget_label_distractions_stopped">distractions stopped</string>
+    <string name="widget_label_sleep_lock_upper">SLEEP LOCK</string>
+    <string name="widget_label_bedtime_schedule">Bedtime schedule</string>
+    <string name="widget_title_focus_timer">Focus Timer</string>
+    <string name="widget_btn_25m_sprint">25m Sprint</string>
+    <string name="widget_btn_45m_study">45m Study</string>
+    <string name="widget_btn_90m_deep">90m Deep</string>
+    <string name="widget_label_distracting_locked">Distracting apps locked</string>
+    <string name="widget_btn_end_focus">End Focus</string>
+    <string name="widget_title_screen_time">Screen Time</string>
+    <string name="widget_status_on_track">On Track</string>
+    <string name="widget_sample_goal_left">of 1h goal • 18m left</string>
+    <string name="widget_hint_clean_slate">Clean slate today • Tap to inspect stats</string>
 </resources>

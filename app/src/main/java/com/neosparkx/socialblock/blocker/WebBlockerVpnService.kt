@@ -13,6 +13,7 @@ import androidx.core.app.NotificationCompat
 import com.neosparkx.socialblock.MainActivity
 import com.neosparkx.socialblock.R
 import com.neosparkx.socialblock.SocialBlockApplication
+import com.neosparkx.socialblock.i18n.trCtx
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -321,12 +322,12 @@ class WebBlockerVpnService : VpnService() {
         val formattedCount = NumberFormat.getIntegerInstance().format(activeCount)
 
         return NotificationCompat.Builder(this, SocialBlockApplication.CHANNEL_VPN)
-            .setSmallIcon(R.drawable.sociallite_logo)
-            .setContentTitle("SocialBlock DNS Shield Active")
-            .setContentText("Filtering $formattedCount domains locally on device")
+            .setSmallIcon(R.drawable.ic_notification_shield)
+            .setContentTitle(trCtx(this, "SocialBlock DNS Shield Active"))
+            .setContentText(trCtx(this, "Filtering $formattedCount domains locally on device"))
             .setOngoing(true)
             .setContentIntent(openIntent)
-            .addAction(0, "Pause", stopIntent)
+            .addAction(0, trCtx(this, "Pause"), stopIntent)
             .build()
     }
 

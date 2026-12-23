@@ -1,7 +1,11 @@
 package com.neosparkx.socialblock.ui.components
 
+import com.neosparkx.socialblock.i18n.AppI18n
+
 import android.content.Context
 import android.os.Build
+import androidx.annotation.RawRes
+import com.neosparkx.socialblock.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -67,6 +71,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.neosparkx.socialblock.blocker.ServiceHealthChecker
 import com.neosparkx.socialblock.blocker.ServiceHealthSnapshot
 import com.neosparkx.socialblock.ui.glass.GlassPillBadge
@@ -87,124 +93,134 @@ enum class ShieldPermissionItem(
     val privacyNote: String,
     val steps: List<String>,
     val primaryActionLabel: String,
-    val mayTriggerRestrictedSetting: Boolean = false
+    val mayTriggerRestrictedSetting: Boolean = false,
+    @RawRes val guideVideoResId: Int? = null
 ) {
     APP_BLOCKER(
-        title = "App & Sleep Blocker",
-        shortBenefit = "Locks distracting apps during Focus, Sleep & daily limits",
-        badgeTag = "Required",
+        title = AppI18n.tr("App & Sleep Blocker"),
+        shortBenefit = AppI18n.tr("Locks distracting apps during Focus, Sleep & daily limits"),
+        badgeTag = AppI18n.tr("Required"),
         isMandatory = true,
         icon = Icons.Rounded.Shield,
-        privacyNote = "Prominent Disclosure: SocialBlock uses Android's AccessibilityService API strictly on-device to detect which app is currently in the foreground so it can enforce your Focus, Sleep, Block Box, and daily app limits. No passwords, keystrokes, messages, or personal data are ever collected, stored, or shared off your device.",
+        privacyNote = AppI18n.tr("Prominent Disclosure: SocialBlock uses Android's AccessibilityService API strictly on-device to detect which app is currently in the foreground so it can enforce your Focus, Sleep, Block Box, and daily app limits. No passwords, keystrokes, messages, or personal data are ever collected, stored, or shared off your device."),
         steps = listOf(
-            "Tap \"Open Accessibility Settings\" below.",
-            "Tap \"Installed apps\" (Samsung One UI) or \"Downloaded apps\".",
-            "Select \"SocialBlock\" and switch it ON, then tap \"Allow\"."
+            AppI18n.tr("Tap \"Open Accessibility Settings\" below."),
+            AppI18n.tr("Tap \"Installed apps\" (Samsung One UI) or \"Downloaded apps\"."),
+            AppI18n.tr("Select \"SocialBlock\" and switch it ON, then tap \"Allow\".")
         ),
-        primaryActionLabel = "Open Accessibility Settings",
-        mayTriggerRestrictedSetting = true
+        primaryActionLabel = AppI18n.tr("Open Accessibility Settings"),
+        mayTriggerRestrictedSetting = true,
+        guideVideoResId = R.raw.guide_app_blocker
     ),
     REELS_SHIELD(
-        title = "Short-Form Feed Shield",
-        shortBenefit = "Blocks Reels, Shorts, Spotlight & FYP inside native apps",
-        badgeTag = "Required",
+        title = AppI18n.tr("Short-Form Feed Shield"),
+        shortBenefit = AppI18n.tr("Blocks Reels, Shorts, Spotlight & FYP inside native apps"),
+        badgeTag = AppI18n.tr("Required"),
         isMandatory = true,
         icon = Icons.Rounded.AccessibilityNew,
-        privacyNote = "Prominent Disclosure: SocialBlock uses Android's AccessibilityService API strictly on-device to inspect view labels inside selected social apps, detect short-form video tabs (Reels, Shorts, Spotlight, For You), and navigate back cleanly. Zero screen content or personal data is ever recorded or transmitted.",
+        privacyNote = AppI18n.tr("Prominent Disclosure: SocialBlock uses Android's AccessibilityService API strictly on-device to inspect view labels inside selected social apps, detect short-form video tabs (Reels, Shorts, Spotlight, For You), and navigate back cleanly. Zero screen content or personal data is ever recorded or transmitted."),
         steps = listOf(
-            "Tap \"Open Accessibility Settings\" below.",
-            "Tap \"Installed apps\" (Samsung One UI) or \"Downloaded apps\".",
-            "Select \"SocialBlock Short-Form Shield\" → toggle ON → tap \"Allow\"."
+            AppI18n.tr("Tap \"Open Accessibility Settings\" below."),
+            AppI18n.tr("Tap \"Installed apps\" (Samsung One UI) or \"Downloaded apps\"."),
+            AppI18n.tr("Select \"SocialBlock Short-Form Shield\" → toggle ON → tap \"Allow\".")
         ),
-        primaryActionLabel = "Open Accessibility Settings",
-        mayTriggerRestrictedSetting = true
+        primaryActionLabel = AppI18n.tr("Open Accessibility Settings"),
+        mayTriggerRestrictedSetting = true,
+        guideVideoResId = R.raw.guide_short_form
     ),
     OVERLAY(
-        title = "Display Over Other Apps",
-        shortBenefit = "Shows the calm lock overlay & shield banner instantaneously",
-        badgeTag = "Required",
+        title = AppI18n.tr("Display Over Other Apps"),
+        shortBenefit = AppI18n.tr("Shows the calm lock overlay & shield banner instantaneously"),
+        badgeTag = AppI18n.tr("Required"),
         isMandatory = true,
         icon = Icons.Rounded.Layers,
-        privacyNote = "Used only to draw the SocialBlock shield pill and blocked-app screen when a rule fires.",
+        privacyNote = AppI18n.tr("Used only to draw the SocialBlock shield pill and blocked-app screen when a rule fires."),
         steps = listOf(
-            "Tap \"Open Overlay Settings\" below.",
-            "Find \"SocialBlock\" if prompted, then toggle \"Allow display over other apps\" ON."
+            AppI18n.tr("Tap \"Open Overlay Settings\" below."),
+            AppI18n.tr("Find \"SocialBlock\" if prompted, then toggle \"Allow display over other apps\" ON.")
         ),
-        primaryActionLabel = "Open Overlay Settings"
+        primaryActionLabel = AppI18n.tr("Open Overlay Settings"),
+        guideVideoResId = R.raw.guide_overlay
     ),
     USAGE_STATS(
-        title = "Usage Access",
-        shortBenefit = "Tracks native app screen time & enforces daily budgets",
-        badgeTag = "Optional",
+        title = AppI18n.tr("Usage Access"),
+        shortBenefit = AppI18n.tr("Tracks native app screen time & enforces daily budgets"),
+        badgeTag = AppI18n.tr("Optional"),
         isMandatory = false,
         icon = Icons.Rounded.QueryStats,
-        privacyNote = "Usage totals stay in your local Room database and are never uploaded anywhere.",
+        privacyNote = AppI18n.tr("Usage totals stay in your local Room database and are never uploaded anywhere."),
         steps = listOf(
-            "Tap \"Open Usage Access\" below.",
-            "Scroll to \"SocialBlock\" in the app list.",
-            "Toggle \"Allow usage tracking\" ON."
+            AppI18n.tr("Tap \"Open Usage Access\" below."),
+            AppI18n.tr("Scroll to \"SocialBlock\" in the app list."),
+            AppI18n.tr("Toggle \"Allow usage tracking\" ON.")
         ),
-        primaryActionLabel = "Open Usage Access"
+        primaryActionLabel = AppI18n.tr("Open Usage Access"),
+        guideVideoResId = R.raw.guide_usage_access
     ),
     NOTIFICATIONS(
-        title = "Notification Redirect Shield",
-        shortBenefit = "Rewrites social alerts to open safely inside SocialBlock",
-        badgeTag = "Optional",
+        title = AppI18n.tr("Notification Redirect Shield"),
+        shortBenefit = AppI18n.tr("Rewrites social alerts to open safely inside SocialBlock"),
+        badgeTag = AppI18n.tr("Optional"),
         isMandatory = false,
         icon = Icons.Rounded.NotificationsActive,
         privacyNote = "Only intercepts alerts from social apps you select; all notifications stay local.",
         steps = listOf(
-            "Tap \"Open Notification Access\" below.",
-            "Find \"SocialBlock Notification Shield\" and toggle it ON.",
-            "Confirm \"Allow\" on the Android prompt."
+            AppI18n.tr("Tap \"Open Notification Access\" below."),
+            AppI18n.tr("Find \"SocialBlock Notification Shield\" and toggle it ON."),
+            AppI18n.tr("Confirm \"Allow\" on the Android prompt.")
         ),
-        primaryActionLabel = "Open Notification Access",
-        mayTriggerRestrictedSetting = true
+        primaryActionLabel = AppI18n.tr("Open Notification Access"),
+        mayTriggerRestrictedSetting = true,
+        guideVideoResId = R.raw.guide_notification_redirect
     ),
     BATTERY(
-        title = "Unrestricted Battery",
-        shortBenefit = "Stops Android 12+ / One UI from pausing shields in background",
-        badgeTag = "Optional",
+        title = AppI18n.tr("Unrestricted Battery"),
+        shortBenefit = AppI18n.tr("Stops Android 12+ / One UI from pausing shields in background"),
+        badgeTag = AppI18n.tr("Optional"),
         isMandatory = false,
         icon = Icons.Rounded.BatteryChargingFull,
-        privacyNote = "SocialBlock uses event-driven services with near-zero idle battery drain.",
+        privacyNote = AppI18n.tr("SocialBlock uses event-driven services with near-zero idle battery drain."),
         steps = listOf(
-            "Tap \"Open Battery Settings\" below.",
-            "Switch the filter to \"All apps\", find \"SocialBlock\", and set battery usage to \"Unrestricted\" / \"Don't optimize\"."
+            AppI18n.tr("Tap \"Open Battery Settings\" below."),
+            AppI18n.tr("Switch the filter to \"All apps\", find \"SocialBlock\", and set battery usage to \"Unrestricted\" / \"Don't optimize\".")
         ),
-        primaryActionLabel = "Open Battery Settings"
+        primaryActionLabel = AppI18n.tr("Open Battery Settings"),
+        guideVideoResId = R.raw.guide_battery_unrestricted
     ),
     EXACT_ALARMS(
-        title = "Exact Sleep & Focus Alarms",
-        shortBenefit = "Fires Sleep Lock bedtime & wake-up transitions on the exact minute",
-        badgeTag = "Optional",
+        title = AppI18n.tr("Exact Sleep & Focus Alarms"),
+        shortBenefit = AppI18n.tr("Fires Sleep Lock bedtime & wake-up transitions on the exact minute"),
+        badgeTag = AppI18n.tr("Optional"),
         isMandatory = false,
         icon = Icons.Rounded.Alarm,
-        privacyNote = "Android 12+ requires Alarms & Reminders permission for on-the-minute Sleep Lock schedules.",
+        privacyNote = AppI18n.tr("Android 12+ requires Alarms & Reminders permission for on-the-minute Sleep Lock schedules."),
         steps = listOf(
-            "Tap \"Open Alarms & Reminders\" below.",
-            "Toggle \"Allow setting alarms and reminders\" ON for \"SocialBlock\"."
+            AppI18n.tr("Tap \"Open Alarms & Reminders\" below."),
+            AppI18n.tr("Toggle \"Allow setting alarms and reminders\" ON for \"SocialBlock\".")
         ),
-        primaryActionLabel = "Open Alarms & Reminders"
+        primaryActionLabel = AppI18n.tr("Open Alarms & Reminders")
     ),
     DEVICE_ADMIN(
-        title = "Uninstall Protection",
-        shortBenefit = "Prevents impulsive uninstall during Hard Mode or Kid locks",
-        badgeTag = "Optional",
+        title = AppI18n.tr("Uninstall Protection"),
+        shortBenefit = AppI18n.tr("Prevents impulsive uninstall during Hard Mode or Kid locks"),
+        badgeTag = AppI18n.tr("Optional"),
         isMandatory = false,
         icon = Icons.Rounded.AdminPanelSettings,
-        privacyNote = "Uses zero wipe/lock policies — solely guards against accidental or impulsive removal.",
+        privacyNote = AppI18n.tr("Uses zero wipe/lock policies — solely guards against accidental or impulsive removal."),
         steps = listOf(
-            "Tap \"Open Device Admin\" below.",
-            "Review the summary and tap \"Activate\"."
+            AppI18n.tr("Tap \"Open Device Admin\" below."),
+            AppI18n.tr("Review the summary and tap \"Activate\".")
         ),
-        primaryActionLabel = "Open Device Admin"
+        primaryActionLabel = AppI18n.tr("Open Device Admin"),
+        guideVideoResId = R.raw.guide_uninstall_protection
     );
 
     companion object {
         val mandatoryItems: List<ShieldPermissionItem> = listOf(
             APP_BLOCKER, REELS_SHIELD, OVERLAY
         )
+
+        val videoGuideItems: List<ShieldPermissionItem> = entries.filter { it.guideVideoResId != null }
     }
 
     /**
@@ -215,47 +231,47 @@ enum class ShieldPermissionItem(
         if (ServiceHealthChecker.isAndroid12Family(sdkInt)) {
             return when (this) {
                 APP_BLOCKER -> listOf(
-                    "Tap \"Open Accessibility Settings\" below.",
-                    "Open \"Downloaded apps\" (Pixel / Stock / Motorola) or \"Installed apps\" (Samsung One UI 4 / Xiaomi MIUI 13).",
-                    "Tap \"SocialBlock\", switch \"Use SocialBlock\" ON, and confirm \"Allow\"."
+                    AppI18n.tr("Tap \"Open Accessibility Settings\" below."),
+                    AppI18n.tr("Open \"Downloaded apps\" (Pixel / Stock / Motorola) or \"Installed apps\" (Samsung One UI 4 / Xiaomi MIUI 13)."),
+                    AppI18n.tr("Tap \"SocialBlock\", switch \"Use SocialBlock\" ON, and confirm \"Allow\".")
                 )
                 REELS_SHIELD -> listOf(
-                    "Tap \"Open Accessibility Settings\" below.",
-                    "Open \"Downloaded apps\" (Pixel / Stock) or \"Installed apps\" (Samsung One UI 4 / MIUI 13).",
-                    "Tap \"SocialBlock Short-Form Shield\", switch ON, and confirm \"Allow\"."
+                    AppI18n.tr("Tap \"Open Accessibility Settings\" below."),
+                    AppI18n.tr("Open \"Downloaded apps\" (Pixel / Stock) or \"Installed apps\" (Samsung One UI 4 / MIUI 13)."),
+                    AppI18n.tr("Tap \"SocialBlock Short-Form Shield\", switch ON, and confirm \"Allow\".")
                 )
                 OVERLAY -> listOf(
-                    "Tap \"Open Overlay Settings\" below (Settings → Apps → Special app access → Display over other apps).",
-                    "Select \"SocialBlock\" if prompted, then switch \"Allow display over other apps\" ON."
+                    AppI18n.tr("Tap \"Open Overlay Settings\" below (Settings → Apps → Special app access → Display over other apps)."),
+                    AppI18n.tr("Select \"SocialBlock\" if prompted, then switch \"Allow display over other apps\" ON.")
                 )
                 USAGE_STATS -> listOf(
-                    "Tap \"Open Usage Access\" below (Settings → Privacy or Apps → Special app access → Usage access).",
-                    "Find \"SocialBlock\" in the list and switch \"Permit usage access\" ON."
+                    AppI18n.tr("Tap \"Open Usage Access\" below (Settings → Privacy or Apps → Special app access → Usage access)."),
+                    AppI18n.tr("Find \"SocialBlock\" in the list and switch \"Permit usage access\" ON.")
                 )
                 NOTIFICATIONS -> listOf(
-                    "Tap \"Open Notification Access\" below (Settings → Notifications → Device & app notifications).",
-                    "Select \"SocialBlock Notification Shield\", toggle it ON, and tap \"Allow\"."
+                    AppI18n.tr("Tap \"Open Notification Access\" below (Settings → Notifications → Device & app notifications)."),
+                    AppI18n.tr("Select \"SocialBlock Notification Shield\", toggle it ON, and tap \"Allow\".")
                 )
                 BATTERY -> listOf(
-                    "Tap \"Open Battery Settings\" below (or App Info → Battery).",
-                    "Select \"Unrestricted\" (Pixel / Samsung One UI 4) or \"No restrictions\" (MIUI 13).",
-                    "In App Info, also turn OFF \"Pause app activity if unused\" so $osName never hibernates your shields."
+                    AppI18n.tr("Tap \"Open Battery Settings\" below (or App Info → Battery)."),
+                    AppI18n.tr("Select \"Unrestricted\" (Pixel / Samsung One UI 4) or \"No restrictions\" (MIUI 13)."),
+                    AppI18n.tr("In App Info, also turn OFF \"Pause app activity if unused\" so $osName never hibernates your shields.")
                 )
                 EXACT_ALARMS -> listOf(
-                    "Tap \"Open Alarms & Reminders\" below (Settings → Apps → Special app access → Alarms & reminders).",
-                    "Enable \"Allow setting alarms and reminders\" for \"SocialBlock\" so Sleep Lock transitions trigger on time."
+                    AppI18n.tr("Tap \"Open Alarms & Reminders\" below (Settings → Apps → Special app access → Alarms & reminders)."),
+                    AppI18n.tr("Enable \"Allow setting alarms and reminders\" for \"SocialBlock\" so Sleep Lock transitions trigger on time.")
                 )
                 DEVICE_ADMIN -> steps
             }
         }
         return when (this) {
             BATTERY -> listOf(
-                "Tap \"Open Battery Settings\" below (or App Info → App battery usage).",
-                "Allow background usage and select \"Unrestricted\" so $osName never pauses your shields."
+                AppI18n.tr("Tap \"Open Battery Settings\" below (or App Info → App battery usage)."),
+                AppI18n.tr("Allow background usage and select \"Unrestricted\" so $osName never pauses your shields.")
             )
             EXACT_ALARMS -> listOf(
-                "Tap \"Open Alarms & Reminders\" below (Settings → Apps → Special app access → Alarms & reminders).",
-                "Toggle \"Allow setting alarms and reminders\" ON for \"SocialBlock\" so Sleep Lock schedules fire on the exact minute."
+                AppI18n.tr("Tap \"Open Alarms & Reminders\" below (Settings → Apps → Special app access → Alarms & reminders)."),
+                AppI18n.tr("Toggle \"Allow setting alarms and reminders\" ON for \"SocialBlock\" so Sleep Lock schedules fire on the exact minute.")
             )
             else -> steps
         }
@@ -271,6 +287,9 @@ enum class ShieldPermissionItem(
         EXACT_ALARMS -> h.exactAlarmsGranted
         DEVICE_ADMIN -> h.deviceAdminEnabled
     }
+
+    val requiresAccessibilityDisclosure: Boolean
+        get() = this == APP_BLOCKER || this == REELS_SHIELD
 
     fun launchSettings(context: Context) {
         when (this) {
@@ -323,7 +342,7 @@ fun GuidedPermissionCard(
             Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = item.title,
+                    text = AppI18n.tr(item.title),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface,
@@ -332,7 +351,7 @@ fun GuidedPermissionCard(
                 )
                 Spacer(Modifier.height(3.dp))
                 Text(
-                    text = item.shortBenefit,
+                    text = AppI18n.tr(item.shortBenefit),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2,
@@ -345,7 +364,7 @@ fun GuidedPermissionCard(
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (item.isMandatory) 0.12f else 0.07f)
                     ) {
                         Text(
-                            text = item.badgeTag,
+                            text = AppI18n.tr(item.badgeTag),
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = if (item.isMandatory) FontWeight.SemiBold else FontWeight.Medium,
                             color = if (item.isMandatory) {
@@ -363,7 +382,7 @@ fun GuidedPermissionCard(
             Spacer(Modifier.width(10.dp))
             if (granted) {
                 Text(
-                    text = "Active",
+                    text = AppI18n.tr("Active"),
                     style = MaterialTheme.typography.labelMedium,
                     color = SocialBlockColors.Accent,
                     fontWeight = FontWeight.SemiBold,
@@ -373,7 +392,7 @@ fun GuidedPermissionCard(
             } else {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        text = "Guide",
+                        text = AppI18n.tr("Guide"),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontWeight = FontWeight.Medium,
@@ -402,6 +421,8 @@ fun PermissionGuideSheet(
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scrollState = rememberScrollState()
+    var showFullscreenVideo by remember(item) { mutableStateOf(false) }
+    var pendingVideoDisclosureItem by remember { mutableStateOf<ShieldPermissionItem?>(null) }
     val topSafeInsets = WindowInsets.statusBars
         .union(WindowInsets.displayCutout)
         .only(WindowInsetsSides.Top)
@@ -472,16 +493,16 @@ fun PermissionGuideSheet(
                 Spacer(Modifier.width(14.dp))
                 Column {
                     Text(
-                        text = item.title,
+                        text = AppI18n.tr(item.title),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
                         text = if (granted) {
-                            "Already enabled on ${ServiceHealthChecker.androidVersionLabel()}"
+                            AppI18n.tr("Already enabled on ${ServiceHealthChecker.androidVersionLabel()}")
                         } else {
-                            "Step-by-step guide • ${ServiceHealthChecker.androidVersionLabel()}"
+                            AppI18n.tr("Step-by-step guide • ${ServiceHealthChecker.androidVersionLabel()}")
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = if (granted) SocialBlockColors.Accent else MaterialTheme.colorScheme.onSurfaceVariant
@@ -516,16 +537,26 @@ fun PermissionGuideSheet(
                         )
                         Spacer(Modifier.width(10.dp))
                         Text(
-                            text = item.privacyNote,
+                            text = AppI18n.tr(item.privacyNote),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
 
+                item.guideVideoResId?.let { videoResId ->
+                    Spacer(Modifier.height(14.dp))
+                    GuidedVideoInlinePreview(
+                        rawResId = videoResId,
+                        title = item.title,
+                        isPausedExternally = showFullscreenVideo,
+                        onExpandFullscreen = { showFullscreenVideo = true }
+                    )
+                }
+
                 Spacer(Modifier.height(16.dp))
                 Text(
-                    text = "How to enable",
+                    text = AppI18n.tr("How to enable"),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface
@@ -556,7 +587,7 @@ fun PermissionGuideSheet(
                             }
                             Spacer(Modifier.width(12.dp))
                             Text(
-                                text = stepText,
+                                text = AppI18n.tr(stepText),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurface,
                                 modifier = Modifier.padding(top = 2.dp)
@@ -585,9 +616,9 @@ fun PermissionGuideSheet(
                                 Spacer(Modifier.width(8.dp))
                                 Text(
                                     text = if (isAndroid12) {
-                                        "$osName Background Stability Tip"
+                                        AppI18n.tr("$osName Background Stability Tip")
                                     } else {
-                                        "See \"Restricted setting\" on $osName?"
+                                        AppI18n.tr("See \"Restricted setting\" on $osName?")
                                     },
                                     style = MaterialTheme.typography.labelLarge,
                                     fontWeight = FontWeight.SemiBold,
@@ -597,9 +628,9 @@ fun PermissionGuideSheet(
                             Spacer(Modifier.height(6.dp))
                             Text(
                                 text = if (isAndroid12) {
-                                    "Toggle the service ON directly under Downloaded/Installed apps. To keep shields running reliably after reboot on $osName, open App Info → Battery → Unrestricted and turn OFF \"Pause app activity if unused\"."
+                                    AppI18n.tr("Toggle the service ON directly under Downloaded/Installed apps. To keep shields running reliably after reboot on $osName, open App Info → Battery → Unrestricted and turn OFF \"Pause app activity if unused\".")
                                 } else {
-                                    "$osName blocks Accessibility for sideloaded APKs until unlocked once: open App Info → tap ⋮ (top-right) → \"Allow restricted settings\" → verify fingerprint/PIN, then return here."
+                                    AppI18n.tr("$osName blocks Accessibility for sideloaded APKs until unlocked once: open App Info → tap ⋮ (top-right) → \"Allow restricted settings\" → verify fingerprint/PIN, then return here.")
                                 },
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -611,7 +642,7 @@ fun PermissionGuideSheet(
                                 height = 42.dp,
                                 modifier = Modifier.fillMaxWidth()
                             ) {
-                                Text("Open SocialBlock App Info", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Medium)
+                                Text(AppI18n.tr("Open SocialBlock App Info"), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Medium)
                             }
                         }
                     }
@@ -633,12 +664,219 @@ fun PermissionGuideSheet(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
-                    text = if (granted) "Review in Android Settings" else item.primaryActionLabel,
+                    text = if (granted) AppI18n.tr("Review in Android Settings") else AppI18n.tr(item.primaryActionLabel),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold
                 )
             }
         }
+    }
+
+    if (showFullscreenVideo) {
+        GuidedVideoFullscreenDialog(
+            initialItem = item,
+            onDismiss = { showFullscreenVideo = false },
+            onOpenSettingsForItem = { selected ->
+                showFullscreenVideo = false
+                if (selected.requiresAccessibilityDisclosure && !selected.isGranted(ServiceHealthChecker.inspect(context))) {
+                    pendingVideoDisclosureItem = selected
+                } else {
+                    selected.launchSettings(context)
+                    onDismiss()
+                }
+            }
+        )
+    }
+
+    pendingVideoDisclosureItem?.let { target ->
+        AccessibilityProminentDisclosureDialog(
+            item = target,
+            onDecline = { pendingVideoDisclosureItem = null },
+            onAgree = {
+                pendingVideoDisclosureItem = null
+                target.launchSettings(context)
+                onDismiss()
+            }
+        )
+    }
+}
+
+/**
+ * Standalone Google Play-compliant Prominent Disclosure modal dialog shown strictly before
+ * opening PermissionGuideSheet or Android Accessibility Settings for APP_BLOCKER / REELS_SHIELD.
+ * Provides two explicit equal-prominence action buttons ("Decline" and "Agree & Continue").
+ * Back press is treated strictly as Decline; outside taps do not dismiss.
+ */
+@Composable
+fun AccessibilityProminentDisclosureDialog(
+    item: ShieldPermissionItem? = null,
+    onDecline: () -> Unit,
+    onAgree: () -> Unit
+) {
+    val accessDetail = when (item) {
+        ShieldPermissionItem.APP_BLOCKER ->
+            AppI18n.tr("Detects only the currently active foreground app package name on your device.")
+        ShieldPermissionItem.REELS_SHIELD ->
+            AppI18n.tr("Inspects non-sensitive UI tab labels inside selected social apps to identify short-form video tabs (Reels, Shorts, Spotlight, For You).")
+        else ->
+            AppI18n.tr("Detects the active foreground app package name and short-form video tab labels (Reels, Shorts, Spotlight, For You) inside selected social apps strictly on-device.")
+    }
+
+    Dialog(
+        onDismissRequest = onDecline,
+        properties = DialogProperties(
+            dismissOnBackPress = true,
+            dismissOnClickOutside = false,
+            usePlatformDefaultWidth = false
+        )
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.62f))
+                .padding(horizontal = 20.dp, vertical = 24.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            LiquidGlassCard(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = 460.dp),
+                cornerRadius = 26.dp,
+                elevated = true
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(22.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            modifier = Modifier
+                                .size(46.dp)
+                                .clip(CircleShape)
+                                .background(SocialBlockColors.Accent.copy(alpha = 0.16f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.AccessibilityNew,
+                                contentDescription = null,
+                                tint = SocialBlockColors.Accent,
+                                modifier = Modifier.size(26.dp)
+                            )
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = AppI18n.tr("AccessibilityService API Disclosure"),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = if (item != null) {
+                                    AppI18n.tr(item.title)
+                                } else {
+                                    AppI18n.tr("App & Sleep Blocker & Short-Form Feed Shield")
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+
+                    Spacer(Modifier.height(14.dp))
+
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f, fill = false)
+                            .verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Text(
+                            text = AppI18n.tr("Before you enable this permission in Android Settings, please review how SocialBlock uses Android's AccessibilityService API:"),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+
+                        LiquidGlassSubCard(
+                            cornerRadius = 16.dp,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(14.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                DisclosureBulletRow(text = accessDetail)
+                                DisclosureBulletRow(
+                                    text = AppI18n.tr("Used exclusively to enforce your Focus timers, Sleep Lock, Block Box, daily app limits, and to navigate cleanly out of short-form video feeds.")
+                                )
+                                DisclosureBulletRow(
+                                    text = AppI18n.tr("100% on-device. SocialBlock never collects, logs, stores, or shares passwords, keystrokes, personal messages, or screen content.")
+                                )
+                            }
+                        }
+                    }
+
+                    Spacer(Modifier.height(18.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        LiquidButton(
+                            onClick = onDecline,
+                            style = LiquidButtonStyle.SecondaryGlass,
+                            height = 48.dp,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text(
+                                text = AppI18n.tr("Decline"),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1
+                            )
+                        }
+                        LiquidButton(
+                            onClick = onAgree,
+                            style = LiquidButtonStyle.Accent,
+                            height = 48.dp,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text(
+                                text = AppI18n.tr("Agree & Continue"),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DisclosureBulletRow(text: String) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.Top
+    ) {
+        Box(
+            modifier = Modifier
+                .padding(top = 6.dp)
+                .size(6.dp)
+                .clip(CircleShape)
+                .background(SocialBlockColors.Accent)
+        )
+        Spacer(Modifier.width(10.dp))
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 
@@ -652,10 +890,18 @@ fun RequiredShieldsGateScreen(
     context: Context
 ) {
     var activeGuideItem by remember { mutableStateOf<ShieldPermissionItem?>(null) }
+    var pendingDisclosureItem by remember { mutableStateOf<ShieldPermissionItem?>(null) }
     var showAndroid12Guide by remember { mutableStateOf(false) }
     val mandatory = ShieldPermissionItem.mandatoryItems
     val grantedCount = mandatory.count { it.isGranted(health) }
     val nextMissing = mandatory.firstOrNull { !it.isGranted(health) }
+    val onRequestPermission: (ShieldPermissionItem) -> Unit = { perm ->
+        if (perm.requiresAccessibilityDisclosure && !perm.isGranted(health)) {
+            pendingDisclosureItem = perm
+        } else {
+            activeGuideItem = perm
+        }
+    }
 
     MonochromeGlassCanvas(modifier = Modifier.fillMaxSize()) { _ ->
         Column(
@@ -691,12 +937,12 @@ fun RequiredShieldsGateScreen(
                 }
 
                 Text(
-                    text = "Required Shields Needed",
+                    text = AppI18n.tr("Required Shields Needed"),
                     style = MaterialTheme.typography.headlineMedium,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = "Enable all 3 core system shields below to enter SocialBlock. Once active, you can fine-tune or manage every shield anytime in Profile → Settings.",
+                    text = AppI18n.tr("Enable all 3 core system shields below to enter SocialBlock. Once active, you can fine-tune or manage every shield anytime in Profile → Settings."),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -716,12 +962,12 @@ fun RequiredShieldsGateScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "Mandatory Shields",
+                                text = AppI18n.tr("Mandatory Shields"),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.SemiBold
                             )
                             Text(
-                                text = "$grantedCount/${mandatory.size} active",
+                                text = AppI18n.tr("$grantedCount/${mandatory.size} active"),
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.Bold,
                                 color = SocialBlockColors.Accent
@@ -735,7 +981,7 @@ fun RequiredShieldsGateScreen(
                             GuidedPermissionCard(
                                 item = item,
                                 granted = item.isGranted(health),
-                                onClick = { activeGuideItem = item }
+                                onClick = { onRequestPermission(item) }
                             )
                         }
                         LiquidButton(
@@ -745,7 +991,7 @@ fun RequiredShieldsGateScreen(
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Text(
-                                text = DeviceSetupGuideProvider.buttonLabel(),
+                                text = AppI18n.tr(DeviceSetupGuideProvider.buttonLabel()),
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.Medium
                             )
@@ -754,7 +1000,7 @@ fun RequiredShieldsGateScreen(
                 }
 
                 Text(
-                    text = "This screen updates automatically as soon as you return from Android Settings.",
+                    text = AppI18n.tr("This screen updates automatically as soon as you return from Android Settings."),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
@@ -764,7 +1010,7 @@ fun RequiredShieldsGateScreen(
 
             LiquidButton(
                 onClick = {
-                    if (nextMissing != null) activeGuideItem = nextMissing
+                    if (nextMissing != null) onRequestPermission(nextMissing)
                 },
                 style = LiquidButtonStyle.Accent,
                 height = 54.dp,
@@ -772,9 +1018,9 @@ fun RequiredShieldsGateScreen(
             ) {
                 Text(
                     text = if (nextMissing != null) {
-                        "Enable ${nextMissing.title}"
+                        AppI18n.tr("Enable ${nextMissing.title}")
                     } else {
-                        "Entering SocialBlock..."
+                        AppI18n.tr("Entering SocialBlock...")
                     },
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold
@@ -788,6 +1034,17 @@ fun RequiredShieldsGateScreen(
                 granted = item.isGranted(health),
                 context = context,
                 onDismiss = { activeGuideItem = null }
+            )
+        }
+
+        pendingDisclosureItem?.let { item ->
+            AccessibilityProminentDisclosureDialog(
+                item = item,
+                onDecline = { pendingDisclosureItem = null },
+                onAgree = {
+                    pendingDisclosureItem = null
+                    activeGuideItem = item
+                }
             )
         }
 
@@ -962,6 +1219,7 @@ fun DeviceSetupGuideSheet(
     val guide = remember { DeviceSetupGuideProvider.forSdk() }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scrollState = rememberScrollState()
+    var showAccessibilityDisclosure by remember { mutableStateOf(false) }
     val topSafeInsets = WindowInsets.statusBars
         .union(WindowInsets.displayCutout)
         .only(WindowInsetsSides.Top)
@@ -1024,12 +1282,12 @@ fun DeviceSetupGuideSheet(
                     Spacer(Modifier.width(12.dp))
                     Column {
                         Text(
-                            text = guide.sheetTitle,
+                            text = AppI18n.tr(guide.sheetTitle),
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = guide.sheetSubtitle,
+                            text = AppI18n.tr(guide.sheetSubtitle),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -1040,7 +1298,7 @@ fun DeviceSetupGuideSheet(
                     style = LiquidButtonStyle.Accent,
                     height = 38.dp
                 ) {
-                    Text("Done", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                    Text(AppI18n.tr("Done"), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
                 }
             }
 
@@ -1055,15 +1313,15 @@ fun DeviceSetupGuideSheet(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 GuideSectionCard(
-                    title = guide.checklistTitle,
-                    badge = guide.checklistBadge,
-                    bullets = guide.checklistBullets
+                    title = AppI18n.tr(guide.checklistTitle),
+                    badge = AppI18n.tr(guide.checklistBadge),
+                    bullets = guide.checklistBullets.map { AppI18n.tr(it) }
                 )
 
                 GuideSectionCard(
-                    title = guide.oemTitle,
-                    badge = "OEM Guide",
-                    bullets = guide.oemBullets
+                    title = AppI18n.tr(guide.oemTitle),
+                    badge = AppI18n.tr("OEM Guide"),
+                    bullets = guide.oemBullets.map { AppI18n.tr(it) }
                 )
             }
 
@@ -1078,18 +1336,36 @@ fun DeviceSetupGuideSheet(
                     height = 46.dp,
                     modifier = Modifier.weight(1f)
                 ) {
-                    Text("App Info", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Medium)
+                    Text(AppI18n.tr("App Info"), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Medium)
                 }
                 LiquidButton(
-                    onClick = { ServiceHealthChecker.openAccessibilitySettings(context) },
+                    onClick = {
+                        val health = ServiceHealthChecker.inspect(context)
+                        if (!health.appBlockerEnabled || !health.nativeReelsShieldEnabled) {
+                            showAccessibilityDisclosure = true
+                        } else {
+                            ServiceHealthChecker.openAccessibilitySettings(context)
+                        }
+                    },
                     style = LiquidButtonStyle.Accent,
                     height = 46.dp,
                     modifier = Modifier.weight(1f)
                 ) {
-                    Text("Accessibility", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                    Text(AppI18n.tr("Accessibility"), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
                 }
             }
         }
+    }
+
+    if (showAccessibilityDisclosure) {
+        AccessibilityProminentDisclosureDialog(
+            item = null,
+            onDecline = { showAccessibilityDisclosure = false },
+            onAgree = {
+                showAccessibilityDisclosure = false
+                ServiceHealthChecker.openAccessibilitySettings(context)
+            }
+        )
     }
 }
 

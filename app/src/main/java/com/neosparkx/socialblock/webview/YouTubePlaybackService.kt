@@ -16,6 +16,7 @@ import androidx.media.app.NotificationCompat.MediaStyle
 import com.neosparkx.socialblock.MainActivity
 import com.neosparkx.socialblock.R
 import com.neosparkx.socialblock.SocialBlockApplication
+import com.neosparkx.socialblock.i18n.trCtx
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -54,7 +55,12 @@ class YouTubePlaybackService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        when (intent?.action) {
+        if (intent == null) {
+            _isActive.value = false
+            stopSelf()
+            return START_NOT_STICKY
+        }
+        when (intent.action) {
             ACTION_STOP -> {
                 mediaControlCallback?.invoke(ControlCommand.STOP)
                 stopPlaybackService()
@@ -65,14 +71,14 @@ class YouTubePlaybackService : Service() {
                 _isPlaying.value = next
                 mediaControlCallback?.invoke(if (next) ControlCommand.PLAY else ControlCommand.PAUSE)
                 updateNotification()
-                return START_STICKY
+                return START_NOT_STICKY
             }
             else -> {
-                val title = intent?.getStringExtra(EXTRA_TITLE)?.takeIf { it.isNotBlank() } ?: "YouTube Audio"
-                val channel = intent?.getStringExtra(EXTRA_CHANNEL)?.takeIf { it.isNotBlank() } ?: "SocialBlock"
+                val title = intent.getStringExtra(EXTRA_TITLE)?.takeIf { it.isNotBlank() } ?: "YouTube Audio"
+                val channel = intent.getStringExtra(EXTRA_CHANNEL)?.takeIf { it.isNotBlank() } ?: "SocialBlock"
                 _currentTitle.value = title
                 _currentChannel.value = channel
-                _isPlaying.value = intent?.getBooleanExtra(EXTRA_PLAYING, true) ?: true
+                _isPlaying.value = intent.getBooleanExtra(EXTRA_PLAYING, true)
                 _isActive.value = true
 
                 val notif = buildNotification()
@@ -94,7 +100,7 @@ class YouTubePlaybackService : Service() {
                     return START_NOT_STICKY
                 }
                 updateMediaSessionState()
-                return START_STICKY
+                return START_NOT_STICKY
             }
         }
     }
@@ -148,20 +154,20 @@ class YouTubePlaybackService : Service() {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
 
-        val playPauseLabel = if (_isPlaying.value) "Pause" else "Play"
+        val playPauseLabel = trCtx(this, if (_isPlaying.value) "Pause" else "Play")
         val style = MediaStyle()
             .setMediaSession(mediaSession?.sessionToken)
             .setShowActionsInCompactView(0, 1)
 
         return NotificationCompat.Builder(this, SocialBlockApplication.CHANNEL_YT_PLAYBACK)
-            .setSmallIcon(R.drawable.sociallite_logo)
+            .setSmallIcon(R.drawable.ic_notification_shield)
             .setContentTitle(_currentTitle.value)
             .setContentText(_currentChannel.value)
             .setContentIntent(openIntent)
             .setOngoing(_isPlaying.value)
             .setStyle(style)
             .addAction(0, playPauseLabel, toggleIntent)
-            .addAction(0, "Close", stopIntent)
+            .addAction(0, trCtx(this, "Close"), stopIntent)
             .build()
     }
 

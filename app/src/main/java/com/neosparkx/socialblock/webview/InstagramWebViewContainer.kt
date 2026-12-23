@@ -1,5 +1,7 @@
 package com.neosparkx.socialblock.webview
 
+import com.neosparkx.socialblock.i18n.AppI18n
+
 import android.app.Activity
 import android.content.Context
 import android.view.WindowManager
@@ -244,7 +246,7 @@ fun InstagramWebViewContainer(
             ) {
                 Icon(
                     imageVector = Icons.Rounded.SwitchAccount,
-                    contentDescription = "Switch Instagram Account",
+                    contentDescription = AppI18n.tr("Switch Instagram Account"),
                     tint = if (dark) Color.White else Color.Black,
                     modifier = Modifier.size(18.dp)
                 )
@@ -260,7 +262,7 @@ fun InstagramWebViewContainer(
             if (rules.igSessionBannerEnabled && (postsCount > 0 || adsCount > 0 || suggestedCount > 0)) {
                 GlassPillBadge(accent = true) {
                     Text(
-                        text = "$postsCount posts • ${adsCount + suggestedCount} shielded",
+                        text = AppI18n.tr("$postsCount posts • ${adsCount + suggestedCount} shielded"),
                         style = MaterialTheme.typography.labelSmall,
                         color = SocialBlockColors.Accent,
                         fontWeight = FontWeight.SemiBold
@@ -279,7 +281,7 @@ fun InstagramWebViewContainer(
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.ig_nav_dm),
-                        contentDescription = "Direct Messages",
+                        contentDescription = AppI18n.tr("Direct Messages"),
                         tint = if (dark) Color.White else Color.Black,
                         modifier = Modifier.size(20.dp)
                     )
@@ -287,7 +289,7 @@ fun InstagramWebViewContainer(
                 IconButton(onClick = onOpenPlatformRules, modifier = Modifier.size(36.dp)) {
                     Icon(
                         imageVector = Icons.Rounded.Tune,
-                        contentDescription = "Instagram Settings",
+                        contentDescription = AppI18n.tr("Instagram Settings"),
                         tint = if (dark) Color.White else Color.Black,
                         modifier = Modifier.size(20.dp)
                     )
@@ -295,7 +297,7 @@ fun InstagramWebViewContainer(
                 IconButton(onClick = onClose, modifier = Modifier.size(36.dp)) {
                     Icon(
                         imageVector = Icons.Rounded.Close,
-                        contentDescription = "Exit Instagram",
+                        contentDescription = AppI18n.tr("Exit Instagram"),
                         tint = if (dark) Color.White else Color.Black,
                         modifier = Modifier.size(20.dp)
                     )
@@ -371,7 +373,7 @@ fun InstagramWebViewContainer(
                         modifier = Modifier.size(16.dp)
                     )
                     Text(
-                        text = "Back to chat",
+                        text = AppI18n.tr("Back to chat"),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -429,7 +431,7 @@ fun InstagramWebViewContainer(
                                     modifier = Modifier.size(13.dp)
                                 )
                                 Text(
-                                    text = "DM SCROLL-LOCK",
+                                    text = AppI18n.tr("DM SCROLL-LOCK"),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = SocialBlockColors.Accent,
                                     fontWeight = FontWeight.Bold
@@ -437,7 +439,7 @@ fun InstagramWebViewContainer(
                             }
                             Spacer(Modifier.height(12.dp))
                             Text(
-                                text = "Returning to chat",
+                                text = AppI18n.tr("Returning to chat"),
                                 style = MaterialTheme.typography.titleLarge,
                                 fontWeight = FontWeight.Bold,
                                 color = Color.White,
@@ -445,7 +447,7 @@ fun InstagramWebViewContainer(
                             )
                             Spacer(Modifier.height(6.dp))
                             Text(
-                                text = "Swiping past a shared item is blocked so you don't fall into a Reels feed.",
+                                text = AppI18n.tr("Swiping past a shared item is blocked so you don't fall into a Reels feed."),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = Color(0xFFA8ADB8),
                                 textAlign = TextAlign.Center
@@ -463,7 +465,7 @@ fun InstagramWebViewContainer(
                                     modifier = Modifier.size(17.dp)
                                 )
                                 Text(
-                                    text = "Back to chat",
+                                    text = AppI18n.tr("Back to chat"),
                                     style = MaterialTheme.typography.labelLarge,
                                     fontWeight = FontWeight.SemiBold
                                 )
@@ -498,7 +500,7 @@ fun InstagramWebViewContainer(
                         painter = painterResource(
                             if (activeTab == IgNavTab.HOME) R.drawable.ig_nav_home_fill else R.drawable.ig_nav_home
                         ),
-                        contentDescription = "Home",
+                        contentDescription = AppI18n.tr("Home"),
                         tint = if (activeTab == IgNavTab.HOME) SocialBlockColors.Accent else iconTint,
                         modifier = Modifier.size(24.dp)
                     )
@@ -512,7 +514,7 @@ fun InstagramWebViewContainer(
                 }) {
                     Icon(
                         painter = painterResource(R.drawable.ig_nav_search),
-                        contentDescription = "Search",
+                        contentDescription = AppI18n.tr("Search"),
                         tint = if (activeTab == IgNavTab.SEARCH) SocialBlockColors.Accent else iconTint,
                         modifier = Modifier.size(24.dp)
                     )
@@ -540,7 +542,7 @@ fun InstagramWebViewContainer(
                 }) {
                     Icon(
                         imageVector = Icons.Rounded.AccountCircle,
-                        contentDescription = "Profile",
+                        contentDescription = AppI18n.tr("Profile"),
                         tint = if (activeTab == IgNavTab.PROFILE) SocialBlockColors.Accent else iconTint,
                         modifier = Modifier.size(26.dp)
                     )
@@ -553,7 +555,7 @@ fun InstagramWebViewContainer(
         ModalBottomSheet(onDismissRequest = { showAccountSwitcher = false }) {
             Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) {
                 Text(
-                    text = "Instagram Accounts (${settings.igAccountSlots.size}/10)",
+                    text = AppI18n.tr("Instagram Accounts (${settings.igAccountSlots.size}/10)"),
                     style = MaterialTheme.typography.titleMedium
                 )
                 Spacer(Modifier.height(12.dp))
@@ -583,12 +585,12 @@ fun InstagramWebViewContainer(
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Text(
-                                text = "Slot ${slot.slotIndex + 1} • ${slot.label}",
+                                text = AppI18n.tr("Slot ${slot.slotIndex + 1} • ${slot.label}"),
                                 style = MaterialTheme.typography.bodyLarge,
                                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
                             )
                             if (selected) {
-                                Text("Active", color = SocialBlockColors.Accent, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+                                Text(AppI18n.tr("Active"), color = SocialBlockColors.Accent, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
                             }
                         }
                     }
@@ -601,10 +603,10 @@ fun InstagramWebViewContainer(
     if (commentsPayload != null) {
         ModalBottomSheet(onDismissRequest = { commentsPayload = null }) {
             Column(modifier = Modifier.padding(20.dp)) {
-                Text("Comments", style = MaterialTheme.typography.titleMedium)
+                Text(AppI18n.tr("Comments"), style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    text = commentsPayload.orEmpty().ifBlank { "Viewing post comments inside SocialBlock." },
+                    text = commentsPayload.orEmpty().ifBlank { AppI18n.tr("Viewing post comments inside SocialBlock.") },
                     style = MaterialTheme.typography.bodyMedium
                 )
                 Spacer(Modifier.height(24.dp))
